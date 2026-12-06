@@ -11,7 +11,7 @@
  * - Physically-inspired multiply ink compositing + camera lens softness + multi-page photo variation
  */
 
-import { parseLatex, measureMathNode, drawMathNode } from './mathEngine.js?v=1.3.1';
+import { parseLatex, measureMathNode, drawMathNode } from './mathEngine.js?v=1.3.2';
 
 export const CANVAS_W = 2200;
 export const CANVAS_H = 2800;
@@ -130,14 +130,36 @@ function parseParagraphSegments(para) {
 export function normalizeAiAnswerText(raw) {
   let s = (raw || '').replace(/\r\n/g, '\n');
 
-  // 1. Unwrap aligned / gathered / cases multiline blocks cleanly (collapse inner \n so $$ stays single-line!)
-  s = s.replace(/\\begin\{(?:aligned|align\*?|gathered|gather\*?)\}([\s\S]*?)\\end\{(?:aligned|align\*?|gathered|gather\*?)\}/g, (_, body) => {
+  // 1. Unwrap multiline LaTeX environments (aligned, cases, pmatrix, bmatrix, equation, split, etc.)
+  s = s.replace(/\\begin\{(?:aligned|align\*?|gathered|gather\*?|equation\*?|split)\}([\s\S]*?)\\end\{(?:aligned|align\*?|gathered|gather\*?|equation\*?|split)\}/g, (_, body) => {
     return body
       .split('\\\\')
       .map((line) => line.replace(/[\r\n]+/g, ' ').replace(/&/g, ' ').replace(/\\displaystyle\s*/g, '').replace(/\s+/g, ' ').trim())
       .filter(Boolean)
       .map((line) => `\n$$${line}$$\n`)
       .join('');
+  });
+
+  // Unwrap \begin{cases}...\end{cases} into clean piecewise lines
+  s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) => {
+    return body
+      .split('\\\\')
+      .map((line) => line.replace(/[\r\n]+/g, ' ').replace(/&/g, ',\\quad ').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .map((line) => `\n$$\\{ ${line}$$\n`)
+      .join('');
+  });
+
+  // Unwrap matrices (pmatrix/bmatrix/vmatrix) into compact bracketed rows
+  s = s.replace(/\\begin\{([pbvB]?matrix)\}([\s\S]*?)\\end\{\1\}/g, (_, kind, body) => {
+    const open = kind === 'bmatrix' ? '[' : kind === 'vmatrix' ? '|' : '(';
+    const close = kind === 'bmatrix' ? ']' : kind === 'vmatrix' ? '|' : ')';
+    const rowsTxt = body
+      .split('\\\\')
+      .map((r) => r.replace(/[\r\n]+/g, ' ').replace(/&/g, ', ').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .join('; \\; ');
+    return `${open}${rowsTxt}${close}`;
   });
 
   // 2. Convert \[ ... \] to single-line $$ ... $$

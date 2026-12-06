@@ -29,22 +29,32 @@ const SYMBOLS = {
   to: '→', rightarrow: '→', Rightarrow: '⇒', leftarrow: '←', Leftarrow: '⇐',
   leftrightarrow: '↔', Leftrightarrow: '⇔', mapsto: '↦',
   therefore: '∴', because: '∵', forall: '∀', exists: '∃',
-  in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', cup: '∪', cap: '∩',
-  dots: '…', ldots: '…', cdots: '⋯',
+  in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', supset: '⊃', cup: '∪', cap: '∩',
+  emptyset: '∅', varnothing: '∅', perp: '⊥', parallel: '∥', triangle: '△', cong: '≅',
+  iff: '⇔', implies: '⇒', langle: '⟨', rangle: '⟩', prime: '′', '|': '‖',
+  dots: '…', ldots: '…', cdots: '⋯', vdots: '⋮', ddots: '⋱',
   // Big ops
-  int: '∫', iint: '∬', oint: '∮', sum: '∑', prod: '∏',
+  int: '∫', iint: '∬', iiint: '∭', oint: '∮', sum: '∑', prod: '∏',
   // Standard functions
   sin: 'sin', cos: 'cos', tan: 'tan', cot: 'cot', sec: 'sec', csc: 'csc',
   arcsin: 'arcsin', arccos: 'arccos', arctan: 'arctan',
   sinh: 'sinh', cosh: 'cosh', tanh: 'tanh',
   lg: 'lg', ln: 'ln', log: 'log', exp: 'exp', lim: 'lim',
-  max: 'max', min: 'min', det: 'det', dim: 'dim',
-  // Spacing
-  ',': ' ', ';': ' ', ':': ' ', quad: '  ', qquad: '   ', ' ': ' ',
-  '%': '%', '{': '{', '}': '}',
+  max: 'max', min: 'min', sup: 'sup', inf: 'inf', det: 'det', dim: 'dim', arg: 'arg',
+  // Spacing & punctuation
+  ',': ' ', ';': ' ', ':': ' ', '!': '', quad: '  ', qquad: '   ', ' ': ' ',
+  '%': '%', '{': '{', '}': '}', '&': ' ',
 };
 
-const BIG_OPS = new Set(['int', 'iint', 'oint', 'sum', 'prod']);
+// Formatting-only LaTeX directives that should be silently ignored (never printed as literal words!)
+const IGNORE_CMDS = new Set([
+  'displaystyle', 'textstyle', 'scriptstyle', 'scriptscriptstyle',
+  'limits', 'nolimits', 'big', 'Big', 'bigg', 'Bigg',
+  'bigl', 'bigr', 'Bigl', 'Bigr', 'biggl', 'biggr', 'Biggl', 'Biggr',
+  'rm', 'bf', 'it', 'sf', 'tt', 'sl', 'sc', 'nonumber', 'notag', 'hfill',
+]);
+
+const BIG_OPS = new Set(['int', 'iint', 'iiint', 'oint', 'sum', 'prod']);
 
 // Tokenizer
 function tokenizeLatex(input) {
@@ -112,10 +122,18 @@ export function parseLatex(input) {
 
     if (tok.type === 'cmd') {
       const cmd = tok.value;
-      if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
+      if (IGNORE_CMDS.has(cmd)) {
+        return { type: 'text', value: '' };
+      }
+      if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac' || cmd === 'cfrac') {
         const num = parseGroupOrAtom();
         const den = parseGroupOrAtom();
         return { type: 'frac', num, den };
+      }
+      if (cmd === 'binom' || cmd === 'dbinom' || cmd === 'tbinom') {
+        const top = parseGroupOrAtom();
+        const bot = parseGroupOrAtom();
+        return { type: 'delim', open: '(', close: ')', body: { type: 'frac', num: top, den: bot } };
       }
       if (cmd === 'sqrt') {
         let root = null;
@@ -129,12 +147,25 @@ export function parseLatex(input) {
         const body = parseGroupOrAtom();
         return { type: 'sqrt', root, body };
       }
-      if (cmd === 'underline' || cmd === 'overline') {
+      if (cmd === 'underline' || cmd === 'overline' || cmd === 'bar') {
         const body = parseGroupOrAtom();
-        return { type: cmd, body };
+        return { type: cmd === 'bar' ? 'overline' : cmd, body };
       }
-      if (cmd === 'text' || cmd === 'mathrm' || cmd === 'mathbf' || cmd === 'mathit' || cmd === 'boldsymbol' || cmd === 'bm' || cmd === 'mathbb' || cmd === 'mathcal' || cmd === 'operatorname') {
+      if (cmd === 'vec' || cmd === 'overrightarrow' || cmd === 'hat' || cmd === 'tilde' || cmd === 'dot') {
+        const body = parseGroupOrAtom();
+        // Render cleanly as overline-style accent or inline symbol without leaking command name
+        return { type: 'overline', body };
+      }
+      if (cmd === 'boxed') {
+        const body = parseGroupOrAtom();
+        return { type: 'underline', body };
+      }
+      if (cmd === 'text' || cmd === 'mathrm' || cmd === 'mathbf' || cmd === 'mathit' || cmd === 'boldsymbol' || cmd === 'bm' || cmd === 'mathbb' || cmd === 'mathcal' || cmd === 'operatorname' || cmd === 'ce' || cmd === 'textbf' || cmd === 'textit') {
         return parseGroupOrAtom();
+      }
+      if (cmd === 'color' || cmd === 'textcolor') {
+        parseGroupOrAtom(); // skip color name
+        return cmd === 'textcolor' ? parseGroupOrAtom() : { type: 'text', value: '' };
       }
       if (cmd === 'left') {
         const openTok = next();
