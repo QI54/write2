@@ -1,4 +1,4 @@
-import {
+﻿import {
   CANVAS_W,
   CANVAS_H,
   layoutDocument,
@@ -6,7 +6,7 @@ import {
   extractDiagramInkCanvas,
   solveHomography,
   mapPoint,
-} from './engine.js';
+} from './engine.js?v=1.3.1';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -21,24 +21,24 @@ import {
 
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
-  { id: 'LongCang', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 推荐', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
-  { id: 'BoleHandwriting', name: '伯乐手写体 (Bole)', tag: '中性笔手写 · 强推', file: './public/fonts/Bole-Handwriting.ttf', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
-  { id: 'KleeOne', name: '克莱硬笔 (Klee One)', tag: '学霸硬笔手写', file: './public/fonts/KleeOne-Regular.ttf', sample: '自动控制原理与电路分析作业 123', loaded: false },
-  { id: 'LXGWWenKai', name: '霞鹜文楷 (LXGW WenKai)', tag: '清秀工整', file: './public/fonts/LXGWWenKai-Regular.ttf', sample: '清风徐来，水波不兴，字迹清秀', loaded: false },
-  { id: 'ZhiMangXing', name: '芝麻行书 (Zhi Mang Xing)', tag: '潇洒行书', file: './public/fonts/ZhiMangXing-Regular.ttf', sample: '落霞与孤鹜齐飞，秋水共长天一色', loaded: false },
-  { id: 'MaShanZheng', name: '马善政楷书 (Ma Shan Zheng)', tag: '大气笔锋', file: './public/fonts/MaShanZheng-Regular.ttf', sample: '千里之行，始于足下，厚积薄发', loaded: false },
-  { id: 'LiuJianMaoCao', name: '流江毛草 (Liu Jian Mao Cao)', tag: '狂放草书', file: './public/fonts/LiuJianMaoCao-Regular.ttf', sample: '飞流直下三千尺，疑是银河落九天', loaded: false },
-  { id: 'Caveat', name: 'Caveat', tag: 'English · Natural', file: './public/fonts/Caveat-Regular.ttf', sample: 'The quick brown fox jumps over 123', loaded: false },
-  { id: 'Kalam', name: 'Kalam', tag: 'English · Ballpoint', file: './public/fonts/Kalam-Regular.ttf', sample: 'Handwritten study notes & Physics lab', loaded: false },
-  { id: 'PatrickHand', name: 'Patrick Hand', tag: 'English · Neat', file: './public/fonts/PatrickHand-Regular.ttf', sample: 'Clean student notebook handwriting', loaded: false },
-  { id: 'IndieFlower', name: 'Indie Flower', tag: 'English · Casual', file: './public/fonts/IndieFlower-Regular.ttf', sample: 'Dear friend, writing you a real letter', loaded: false },
-  { id: 'HomemadeApple', name: 'Homemade Apple', tag: 'English · Cursive', file: './public/fonts/HomemadeApple-Regular.ttf', sample: 'Yours sincerely, RealInk Studio', loaded: false },
+  { id: 'LongCang', name: '榫欒棌浣?(Long Cang)', tag: '鑷劧纭瑪 路 鎺ㄨ崘', file: './public/fonts/LongCang-Regular.ttf', sample: '璧板ソ鎴戜滑杩欎竴浠ｄ汉鐨勯暱寰佽矾 2026', loaded: false },
+  { id: 'BoleHandwriting', name: '浼箰鎵嬪啓浣?(Bole)', tag: '涓€х瑪鎵嬪啓 路 寮烘帹', file: './public/fonts/Bole-Handwriting.ttf', sample: '灏戝勾鏄撹€佸闅炬垚锛屼竴瀵稿厜闃翠笉鍙交', loaded: false },
+  { id: 'KleeOne', name: '鍏嬭幈纭瑪 (Klee One)', tag: '瀛﹂湼纭瑪鎵嬪啓', file: './public/fonts/KleeOne-Regular.ttf', sample: '鑷姩鎺у埗鍘熺悊涓庣數璺垎鏋愪綔涓?123', loaded: false },
+  { id: 'LXGWWenKai', name: '闇為箿鏂囨シ (LXGW WenKai)', tag: '娓呯宸ユ暣', file: './public/fonts/LXGWWenKai-Regular.ttf', sample: '娓呴寰愭潵锛屾按娉笉鍏达紝瀛楄抗娓呯', loaded: false },
+  { id: 'ZhiMangXing', name: '鑺濋夯琛屼功 (Zhi Mang Xing)', tag: '娼囨磼琛屼功', file: './public/fonts/ZhiMangXing-Regular.ttf', sample: '钀介湠涓庡楣滈綈椋烇紝绉嬫按鍏遍暱澶╀竴鑹?, loaded: false },
+  { id: 'MaShanZheng', name: '椹杽鏀挎シ涔?(Ma Shan Zheng)', tag: '澶ф皵绗旈攱', file: './public/fonts/MaShanZheng-Regular.ttf', sample: '鍗冮噷涔嬭锛屽浜庤冻涓嬶紝鍘氱Н钖勫彂', loaded: false },
+  { id: 'LiuJianMaoCao', name: '娴佹睙姣涜崏 (Liu Jian Mao Cao)', tag: '鐙傛斁鑽変功', file: './public/fonts/LiuJianMaoCao-Regular.ttf', sample: '椋炴祦鐩翠笅涓夊崈灏猴紝鐤戞槸閾舵渤钀戒節澶?, loaded: false },
+  { id: 'Caveat', name: 'Caveat', tag: 'English 路 Natural', file: './public/fonts/Caveat-Regular.ttf', sample: 'The quick brown fox jumps over 123', loaded: false },
+  { id: 'Kalam', name: 'Kalam', tag: 'English 路 Ballpoint', file: './public/fonts/Kalam-Regular.ttf', sample: 'Handwritten study notes & Physics lab', loaded: false },
+  { id: 'PatrickHand', name: 'Patrick Hand', tag: 'English 路 Neat', file: './public/fonts/PatrickHand-Regular.ttf', sample: 'Clean student notebook handwriting', loaded: false },
+  { id: 'IndieFlower', name: 'Indie Flower', tag: 'English 路 Casual', file: './public/fonts/IndieFlower-Regular.ttf', sample: 'Dear friend, writing you a real letter', loaded: false },
+  { id: 'HomemadeApple', name: 'Homemade Apple', tag: 'English 路 Cursive', file: './public/fonts/HomemadeApple-Regular.ttf', sample: 'Yours sincerely, RealInk Studio', loaded: false },
 ];
 
 const BUILTIN_TEMPLATES = [
   {
     id: 'generic-letter',
-    name: '通用实拍信纸',
+    name: '閫氱敤瀹炴媿淇＄焊',
     src: './public/templates/generic-letter.jpg',
     rows: 20,
     arch: 11,
@@ -54,7 +54,7 @@ const BUILTIN_TEMPLATES = [
   },
   {
     id: 'desk-notebook',
-    name: '暖光木桌本子',
+    name: '鏆栧厜鏈ㄦ鏈瓙',
     src: './public/templates/desk-notebook.jpg',
     rows: 22,
     arch: 5,
@@ -70,7 +70,7 @@ const BUILTIN_TEMPLATES = [
   },
   {
     id: 'green-manuscript',
-    name: '绿色横线稿纸',
+    name: '缁胯壊妯嚎绋跨焊',
     src: './public/templates/green-manuscript.jpg',
     rows: 20,
     arch: 4,
@@ -86,30 +86,30 @@ const BUILTIN_TEMPLATES = [
   },
 ];
 
-const SAMPLE_ENG = `自动控制原理与电路分析作业
-——频域稳定裕度与 RC 低通滤波计算
+const SAMPLE_ENG = `鑷姩鎺у埗鍘熺悊涓庣數璺垎鏋愪綔涓?
+鈥斺€旈鍩熺ǔ瀹氳搴︿笌 RC 浣庨€氭护娉㈣绠?
 
-一、对数相频特性与稳定裕度求解：
-已知系统开环传递函数对应的对数相频曲线方程为：
+涓€銆佸鏁扮浉棰戠壒鎬т笌绋冲畾瑁曞害姹傝В锛?
+宸茬煡绯荤粺寮€鐜紶閫掑嚱鏁板搴旂殑瀵规暟鐩搁鏇茬嚎鏂圭▼涓猴細
 $$\\varphi(\\omega) = -90^\\circ + \\arctan(0.2\\omega) - \\arctan(\\omega) - \\arctan(0.05\\omega)$$
-当 $\\omega \\to 0^+$ 时 $\\varphi(0^+) = -90^\\circ$，当 $\\omega \\to \\infty$ 时 $\\varphi(\\infty) = -180^\\circ$。
+褰?$\\omega \\to 0^+$ 鏃?$\\varphi(0^+) = -90^\\circ$锛屽綋 $\\omega \\to \\infty$ 鏃?$\\varphi(\\infty) = -180^\\circ$銆?
 
-二、相角裕度 $\\gamma$ 计算：
-由幅频穿越条件 $0 = 6.02 - 20\\lg\\left(\\frac{\\omega_c}{5}\\right)$，解得剪切频率 $\\omega_c \\approx 10\\text{ rad/s}$。
-将 $\\omega_c = 10$ 代入相频表达式可得：
+浜屻€佺浉瑙掕搴?$\\gamma$ 璁＄畻锛?
+鐢卞箙棰戠┛瓒婃潯浠?$0 = 6.02 - 20\\lg\\left(\\frac{\\omega_c}{5}\\right)$锛岃В寰楀壀鍒囬鐜?$\\omega_c \\approx 10\\text{ rad/s}$銆?
+灏?$\\omega_c = 10$ 浠ｅ叆鐩搁琛ㄨ揪寮忓彲寰楋細
 $$\\varphi(10) = -90^\\circ + \\arctan 2 - \\arctan 10 - \\arctan 0.5 \\approx -137.42^\\circ$$
-故相角裕度 $\\underline{\\gamma = 180^\\circ + \\varphi(\\omega_c) \\approx 42.6^\\circ}$，幅值裕度 $\\underline{h = \\infty\\text{ dB}}$，系统稳定。
+鏁呯浉瑙掕搴?$\\underline{\\gamma = 180^\\circ + \\varphi(\\omega_c) \\approx 42.6^\\circ}$锛屽箙鍊艰搴?$\\underline{h = \\infty\\text{ dB}}$锛岀郴缁熺ǔ瀹氥€?
 
-三、一阶 RC 低通滤波器截止频率与传递函数：
-取 $R = 1\\text{ k}\\Omega$，$C = 100\\text{ nF}$，其幅频增益与截止频率为：
+涓夈€佷竴闃?RC 浣庨€氭护娉㈠櫒鎴棰戠巼涓庝紶閫掑嚱鏁帮細
+鍙?$R = 1\\text{ k}\\Omega$锛?C = 100\\text{ nF}$锛屽叾骞呴澧炵泭涓庢埅姝㈤鐜囦负锛?
 $$|H(j\\omega)| = \\frac{1}{\\sqrt{1 + (\\omega RC)^2}}, \\quad f_c = \\frac{1}{2\\pi RC} \\approx 1.59\\text{ kHz}$$`;
 
-const SAMPLE_CN = `走好我们这一代人的长征路
-——纪念红军长征胜利90周年学习心得
+const SAMPLE_CN = `璧板ソ鎴戜滑杩欎竴浠ｄ汉鐨勯暱寰佽矾
+鈥斺€旂邯蹇电孩鍐涢暱寰佽儨鍒?0鍛ㄥ勾瀛︿範蹇冨緱
 
-这学期马克思主义基本原理课上，老师讲到长征这段历史，配合纪录片里的画面，我才真正把课本上的“两万五千里”从一个干巴巴的数字，变成了一段能让人揪心的往事。今年是红军长征胜利90周年，1936年10月红军三大主力在甘肃会宁会师，到今天正好九十年。时间过去这么久，当年的雪山草地早就被后来人走成了路，但长征留下来的那股劲头，直到今天还在影响着我们。借着这次实践作业，我重新翻了一些史料，也对照自己这大半年的大学生活想了想，下面谈几点比较实在的体会。
+杩欏鏈熼┈鍏嬫€濅富涔夊熀鏈師鐞嗚涓婏紝鑰佸笀璁插埌闀垮緛杩欐鍘嗗彶锛岄厤鍚堢邯褰曠墖閲岀殑鐢婚潰锛屾垜鎵嶇湡姝ｆ妸璇炬湰涓婄殑鈥滀袱涓囦簲鍗冮噷鈥濅粠涓€涓共宸村反鐨勬暟瀛楋紝鍙樻垚浜嗕竴娈佃兘璁╀汉鎻績鐨勫線浜嬨€備粖骞存槸绾㈠啗闀垮緛鑳滃埄90鍛ㄥ勾锛?936骞?0鏈堢孩鍐涗笁澶т富鍔涘湪鐢樿們浼氬畞浼氬笀锛屽埌浠婂ぉ姝ｅソ涔濆崄骞淬€傛椂闂磋繃鍘昏繖涔堜箙锛屽綋骞寸殑闆北鑽夊湴鏃╁氨琚悗鏉ヤ汉璧版垚浜嗚矾锛屼絾闀垮緛鐣欎笅鏉ョ殑閭ｈ偂鍔插ご锛岀洿鍒颁粖澶╄繕鍦ㄥ奖鍝嶇潃鎴戜滑銆傚€熺潃杩欐瀹炶返浣滀笟锛屾垜閲嶆柊缈讳簡涓€浜涘彶鏂欙紝涔熷鐓ц嚜宸辫繖澶у崐骞寸殑澶у鐢熸椿鎯充簡鎯筹紝涓嬮潰璋堝嚑鐐规瘮杈冨疄鍦ㄧ殑浣撲細銆?
 
-长征并不是一开始就被称作伟大壮举的，出发时更多是被迫进行的战略转移。湘江战役之后，队伍从八万多人锐减到三万，后面还要翻雪山、过草地，缺衣少食，前有堵截、后有追兵。我印象最深的是过草地那一段，脚下是看不见底的沼泽，天上是雨雪交加，粮食吃完了就煮皮带、挖野菜，很多战士倒下之后连名字都没有留下来。就是在这样的条件下，红军不但没有散掉，反而一路走到了陕北。这里面最根本的支撑，是对革命前途始终不动摇的信念。`;
+闀垮緛骞朵笉鏄竴寮€濮嬪氨琚О浣滀紵澶у．涓剧殑锛屽嚭鍙戞椂鏇村鏄杩繘琛岀殑鎴樼暐杞Щ銆傛箻姹熸垬褰逛箣鍚庯紝闃熶紞浠庡叓涓囧浜洪攼鍑忓埌涓変竾锛屽悗闈㈣繕瑕佺炕闆北銆佽繃鑽夊湴锛岀己琛ｅ皯椋燂紝鍓嶆湁鍫垫埅銆佸悗鏈夎拷鍏点€傛垜鍗拌薄鏈€娣辩殑鏄繃鑽夊湴閭ｄ竴娈碉紝鑴氫笅鏄湅涓嶈搴曠殑娌兼辰锛屽ぉ涓婃槸闆ㄩ洩浜ゅ姞锛岀伯椋熷悆瀹屼簡灏辩叜鐨甫銆佹寲閲庤彍锛屽緢澶氭垬澹€掍笅涔嬪悗杩炲悕瀛楅兘娌℃湁鐣欎笅鏉ャ€傚氨鏄湪杩欐牱鐨勬潯浠朵笅锛岀孩鍐涗笉浣嗘病鏈夋暎鎺夛紝鍙嶈€屼竴璺蛋鍒颁簡闄曞寳銆傝繖閲岄潰鏈€鏍规湰鐨勬敮鎾戯紝鏄闈╁懡鍓嶉€斿缁堜笉鍔ㄦ憞鐨勪俊蹇点€俙;
 
 const SAMPLE_EN = `Notes on Photorealistic Ink Synthesis
 -- RealInk Studio Demo
@@ -213,7 +213,7 @@ function scheduleRender(delay = 80) {
 async function ensureFontLoaded(fontEntry) {
   if (fontEntry.loaded) return true;
   if (!fontEntry.file) return true;
-  els.renderToast.textContent = `正在加载字体 ${fontEntry.name}...`;
+  els.renderToast.textContent = `姝ｅ湪鍔犺浇瀛椾綋 ${fontEntry.name}...`;
   els.renderToast.classList.remove('hidden');
   try {
     const resp = await fetch(fontEntry.file);
@@ -228,7 +228,7 @@ async function ensureFontLoaded(fontEntry) {
   } catch {
     return false;
   } finally {
-    els.renderToast.textContent = '正在物理渲染...';
+    els.renderToast.textContent = '姝ｅ湪鐗╃悊娓叉煋...';
     els.renderToast.classList.add('hidden');
   }
 }
@@ -238,7 +238,7 @@ async function selectFont(fontId) {
   if (!entry) return;
   const ok = await ensureFontLoaded(entry);
   if (!ok) {
-    alert(`字体 ${entry.name} 加载失败`);
+    alert(`瀛椾綋 ${entry.name} 鍔犺浇澶辫触`);
     return;
   }
 
@@ -268,7 +268,7 @@ function renderFontList() {
     const isSelected = state.opts.mixMode ? state.opts.mixFonts.includes(f.id) : f.id === state.activeFontId;
     const div = document.createElement('div');
     div.className = 'font-item' + (isSelected ? ' active' : '');
-    const statusBadge = f.loaded ? (state.opts.mixMode && isSelected ? '✓ 已参与混排' : f.tag) : `${f.tag} · 点击加载`;
+    const statusBadge = f.loaded ? (state.opts.mixMode && isSelected ? '鉁?宸插弬涓庢贩鎺? : f.tag) : `${f.tag} 路 鐐瑰嚮鍔犺浇`;
     div.innerHTML = `
       <div class="font-item-top">
         <span class="font-name">${f.name}</span>
@@ -293,14 +293,14 @@ async function handleCustomFonts(fileList) {
       state.fonts.unshift({
         id,
         name: cleanName,
-        tag: '本地导入',
-        sample: '自定义手写字体 RealInk 2026',
+        tag: '鏈湴瀵煎叆',
+        sample: '鑷畾涔夋墜鍐欏瓧浣?RealInk 2026',
         loaded: true,
       });
       state.activeFontId = id;
       state.opts.fontFamily = id;
     } catch (err) {
-      alert(`字体 ${file.name} 加载失败：${err.message}`);
+      alert(`瀛椾綋 ${file.name} 鍔犺浇澶辫触锛?{err.message}`);
     }
   }
   renderFontList();
@@ -445,12 +445,12 @@ async function parseDocx(arrayBuffer) {
     offset = dataEnd;
     if (compSize === 0) break;
   }
-  throw new Error('未能解析该 DOCX 文件');
+  throw new Error('鏈兘瑙ｆ瀽璇?DOCX 鏂囦欢');
 }
 
 function relayout() {
   const txt = els.textInput.value || '';
-  els.charCount.textContent = `${txt.replace(/\s/g, '').length} 字`;
+  els.charCount.textContent = `${txt.replace(/\s/g, '').length} 瀛梎;
   state.pages = layoutDocument(txt, state.opts, state.diagrams);
   if (state.currentPage >= state.pages.length) {
     state.currentPage = Math.max(0, state.pages.length - 1);
@@ -460,8 +460,8 @@ function relayout() {
 
 function updatePager() {
   const total = state.pages.length;
-  els.pageInfo.textContent = `共 ${total} 页`;
-  els.pagerLabel.textContent = `第 ${state.currentPage + 1} / ${total} 页`;
+  els.pageInfo.textContent = `鍏?${total} 椤礰;
+  els.pagerLabel.textContent = `绗?${state.currentPage + 1} / ${total} 椤礰;
   els.btnPrevPage.disabled = state.currentPage <= 0;
   els.btnNextPage.disabled = state.currentPage >= total - 1;
 }
@@ -499,7 +499,7 @@ function renderNow() {
 
     drawOverlay();
     const dt = Math.round(performance.now() - t0);
-    els.renderStats.textContent = `${bw}×${bh} · ${dt}ms`;
+    els.renderStats.textContent = `${bw}脳${bh} 路 ${dt}ms`;
     els.renderToast.classList.add('hidden');
   });
 }
@@ -799,7 +799,7 @@ function bindControls() {
   els.btnExportPdf.addEventListener('click', async () => {
     if (!state.bgImage) return;
     els.btnExportPdf.disabled = true;
-    els.btnExportPdf.textContent = '⏳ 生成 PDF...';
+    els.btnExportPdf.textContent = '鈴?鐢熸垚 PDF...';
     try {
       const canvases = [];
       for (let i = 0; i < state.pages.length; i++) {
@@ -819,7 +819,7 @@ function bindControls() {
       await exportCanvasesToPdf(canvases, `RealInk_${state.pages.length}Pages.pdf`);
     } finally {
       els.btnExportPdf.disabled = false;
-      els.btnExportPdf.textContent = '📄 导出多页 PDF';
+      els.btnExportPdf.textContent = '馃搫 瀵煎嚭澶氶〉 PDF';
     }
   });
 
@@ -889,7 +889,7 @@ function bindControls() {
   els.btnExportAll.addEventListener('click', async () => {
     if (!state.bgImage) return;
     els.btnExportAll.disabled = true;
-    els.btnExportAll.textContent = '⏳ 正在渲染全部页...';
+    els.btnExportAll.textContent = '鈴?姝ｅ湪娓叉煋鍏ㄩ儴椤?..';
     try {
       for (let i = 0; i < state.pages.length; i++) {
         const out = renderHandwrittenPage({
@@ -907,7 +907,7 @@ function bindControls() {
       }
     } finally {
       els.btnExportAll.disabled = false;
-      els.btnExportAll.textContent = '📦 全部 JPG';
+      els.btnExportAll.textContent = '馃摝 鍏ㄩ儴 JPG';
     }
   });
 
@@ -937,7 +937,7 @@ function bindControls() {
     const cnt = Object.keys(state.personalGlyphs).length;
     if (cnt > 0) {
       els.personalStatus.classList.remove('hidden');
-      els.personalStatusText.textContent = `已加载我的亲笔字库 (${cnt}/${SAMPLE_48_CHARS.length} 高频字)`;
+      els.personalStatusText.textContent = `宸插姞杞芥垜鐨勪翰绗斿瓧搴?(${cnt}/${SAMPLE_48_CHARS.length} 楂橀瀛?`;
     } else {
       els.personalStatus.classList.add('hidden');
     }
@@ -982,7 +982,7 @@ function bindControls() {
     // Run real extraction
     const { glyphs, count } = extractGlyphsFromPhoto(uploadedPersonalImg, crop, sens);
     pendingGlyphs = glyphs;
-    els.personalExtractInfo.textContent = `已自动提取 ${count} / ${SAMPLE_48_CHARS.length} 个亲笔字（点击保存即可立即生效）`;
+    els.personalExtractInfo.textContent = `宸茶嚜鍔ㄦ彁鍙?${count} / ${SAMPLE_48_CHARS.length} 涓翰绗斿瓧锛堢偣鍑讳繚瀛樺嵆鍙珛鍗崇敓鏁堬級`;
     els.btnApplyPersonal.disabled = count === 0;
 
     // Render preview thumbnails
@@ -1046,7 +1046,7 @@ function bindControls() {
     clearPersonalGlyphs();
     updatePersonalStatusUI();
     els.personalThumbGrid.innerHTML = '';
-    els.personalExtractInfo.textContent = '已清空个人亲笔字库';
+    els.personalExtractInfo.textContent = '宸叉竻绌轰釜浜轰翰绗斿瓧搴?;
     scheduleRender(20);
   });
 
