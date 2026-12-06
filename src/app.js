@@ -6,7 +6,7 @@ import {
   extractDiagramInkCanvas,
   solveHomography,
   mapPoint,
-} from './engine.js?v=1.3.2';
+} from './engine.js?v=1.3.3';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -41,14 +41,14 @@ const BUILTIN_TEMPLATES = [
     name: '通用实拍信纸',
     src: './public/templates/generic-letter.jpg',
     rows: 20,
-    arch: 11,
-    baselineShift: -9,
-    fontSize: 96,
+    arch: 0,
+    baselineShift: -4,
+    fontSize: 84,
     corners: [
-      [154, 204],
-      [624, 136],
-      [719, 830],
-      [130, 837],
+      [149, 211],
+      [629, 142],
+      [719, 827],
+      [130, 832],
     ],
     pageNumAnchor: [634, 852],
   },
@@ -57,9 +57,9 @@ const BUILTIN_TEMPLATES = [
     name: '暖光木桌本子',
     src: './public/templates/desk-notebook.jpg',
     rows: 22,
-    arch: 5,
-    baselineShift: -10,
-    fontSize: 88,
+    arch: 3,
+    baselineShift: -6,
+    fontSize: 82,
     corners: [
       [164, 224],
       [840, 240],
@@ -73,9 +73,9 @@ const BUILTIN_TEMPLATES = [
     name: '绿色横线稿纸',
     src: './public/templates/green-manuscript.jpg',
     rows: 20,
-    arch: 4,
-    baselineShift: -12,
-    fontSize: 94,
+    arch: 2,
+    baselineShift: -6,
+    fontSize: 84,
     corners: [
       [148, 202],
       [818, 190],
@@ -122,7 +122,7 @@ const state = {
   fonts: BUILTIN_FONTS.map((f) => ({ ...f })),
   activeFontId: 'LongCang',
   templates: [...BUILTIN_TEMPLATES],
-  activeTemplateId: 'campus-letter',
+  activeTemplateId: 'generic-letter',
   bgImage: null,
   corners: BUILTIN_TEMPLATES[0].corners.map((p) => [...p]),
   pageNumAnchor: BUILTIN_TEMPLATES[0].pageNumAnchor,
@@ -136,17 +136,17 @@ const state = {
   renderedCanvas: null,
   opts: {
     seed: 2026,
-    fontSize: 96,
+    fontSize: 84,
     numRows: 20,
-    baselineShift: -9,
-    arch: 11,
+    baselineShift: -4,
+    arch: 0,
     hasTitle: true,
     indent: true,
     organicWarp: 0.0,
     jitter: 1.0,
     mistakeRate: 1.2,
     inkDensity: 96,
-    blur: 0.35,
+    blur: 0.22,
     dryInk: 8,
     inkRgb: [18, 20, 26],
     pageVariation: true,
@@ -473,14 +473,16 @@ function renderNow() {
 
   requestAnimationFrame(() => {
     const pCanvas = els.previewCanvas;
-    const bw = state.bgImage.naturalWidth;
-    const bh = state.bgImage.naturalHeight;
-    pCanvas.width = bw;
-    pCanvas.height = bh;
-    const pCtx = pCanvas.getContext('2d');
+    const origW = state.bgImage.naturalWidth;
+    const origH = state.bgImage.naturalHeight;
+    let outW = origW;
+    let outH = origH;
 
     if (state.comparing) {
-      pCtx.drawImage(state.bgImage, 0, 0, bw, bh);
+      pCanvas.width = origW;
+      pCanvas.height = origH;
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.drawImage(state.bgImage, 0, 0, origW, origH);
     } else {
       const pageLines = state.pages[state.currentPage] || [];
       const out = renderHandwrittenPage({
@@ -494,12 +496,17 @@ function renderNow() {
         personalGlyphs: state.personalGlyphs,
       });
       state.renderedCanvas = out;
+      outW = out.width;
+      outH = out.height;
+      pCanvas.width = outW;
+      pCanvas.height = outH;
+      const pCtx = pCanvas.getContext('2d');
       pCtx.drawImage(out, 0, 0);
     }
 
     drawOverlay();
     const dt = Math.round(performance.now() - t0);
-    els.renderStats.textContent = `${bw}×${bh} · ${dt}ms`;
+    els.renderStats.textContent = `${outW}×${outH} · ${dt}ms`;
     els.renderToast.classList.add('hidden');
   });
 }
@@ -507,8 +514,8 @@ function renderNow() {
 function drawOverlay() {
   const oCanvas = els.overlayCanvas;
   const pCanvas = els.previewCanvas;
-  oCanvas.width = pCanvas.width;
-  oCanvas.height = pCanvas.height;
+  oCanvas.width = state.bgImage ? state.bgImage.naturalWidth : pCanvas.width;
+  oCanvas.height = state.bgImage ? state.bgImage.naturalHeight : pCanvas.height;
   const ctx = oCanvas.getContext('2d');
   ctx.clearRect(0, 0, oCanvas.width, oCanvas.height);
 

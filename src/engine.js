@@ -188,6 +188,8 @@ export function normalizeAiAnswerText(raw) {
   const lines = s.split('\n').map((rawLine) => {
     const line = rawLine.trim();
     if (!line || line.startsWith('[img:')) return rawLine;
+    // Already a display-math $$...$$ line -> leave untouched (do NOT split on $ and double-wrap!)
+    if (/^\$\$[\s\S]*\$\$$/.test(line)) return rawLine;
 
     const hasLatexCmd = /\\[a-zA-Z]+/.test(line);
     const hasMathScript = /[a-zA-Z0-9)\]}][_^][a-zA-Z0-9{\\-]/.test(line);
@@ -478,8 +480,8 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
   const leftMargin = 42;
   const jitter = opts.jitter ?? 1.0;
   const organicWarp = opts.organicWarp ?? 0.0; // Keep strokes razor-crisp by default (like 0.5mm gel pen)
-  const archAmp = opts.arch ?? 11;
-  const baselineShift = opts.baselineShift ?? -9;
+  const archAmp = opts.arch ?? 0;
+  const baselineShift = opts.baselineShift ?? -4;
   const inkDensity = (opts.inkDensity ?? 95) / 100;
   const dryInkProb = (opts.dryInk ?? 8) / 100;
   const fontFamily = opts.fontFamily || 'LongCang';
@@ -522,17 +524,17 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
     let yPos = baselineY;
     let xPos = px;
     if (NARROW_PUNCT.has(ch)) {
-      yPos = baselineY - rng.uniform(4, 12);
-      xPos += rng.uniform(-4, 4);
+      yPos = baselineY - rng.uniform(1, 6);
+      xPos += rng.uniform(-3, 3);
     } else if (QUOTE_PUNCT.has(ch)) {
-      yPos = baselineY - charSize * 0.48;
-      xPos += rng.uniform(-3, 5);
+      yPos = baselineY - charSize * 0.44;
+      xPos += rng.uniform(-3, 4);
     } else if (ch === '—') {
-      yPos = baselineY - charSize * 0.28;
+      yPos = baselineY - charSize * 0.26;
     } else if ('一二三'.includes(ch)) {
-      yPos = baselineY - charSize * 0.22;
+      yPos = baselineY - charSize * 0.16;
     } else {
-      yPos = baselineY - rng.uniform(5, 14);
+      yPos = baselineY - rng.uniform(1, 5);
     }
 
     // Priority 1: Use user's own photographed personal handwriting glyph if extracted!
@@ -613,9 +615,9 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
     if (!line || line.type === 'skip') continue;
 
     const baseY = rowBaseline(rowIdx);
-    const lineSlope = rng.gauss(0.0, 0.0022 * jitter);
-    const waveAmp = rng.uniform(2.0, 5.8) * jitter;
-    const waveFreq = rng.uniform(1.2, 2.6);
+    const lineSlope = rng.gauss(0.0, 0.0014 * jitter);
+    const waveAmp = rng.uniform(1.2, 3.6) * jitter;
+    const waveFreq = rng.uniform(1.2, 2.4);
     const wavePhase = rng.uniform(0, Math.PI * 2);
     const rowInkBias = rng.gauss(1.0, 0.028);
 
@@ -624,7 +626,7 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
       return (
         lineSlope * (x - CANVAS_W / 2) +
         waveAmp * Math.sin(waveFreq * Math.PI * t + wavePhase) +
-        rng.gauss(0, 3.2 * jitter)
+        rng.gauss(0, 1.9 * jitter)
       );
     };
 
@@ -650,7 +652,9 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
 
     if (line.type === 'displayMath') {
       const spanRows = line.span || 1;
-      const midY = rowBaseline(rowIdx + (spanRows - 1) * 0.5) - (spanRows > 1 ? rowH * 0.12 : 12);
+      const midY = spanRows > 1
+        ? rowBaseline(rowIdx) + rowH * 0.36
+        : rowBaseline(rowIdx) - baseSize * 0.24;
       const maxW = CANVAS_W - leftMargin * 2 - 120;
       const fitScale = line.box.width > maxW ? maxW / line.box.width : 1.0;
       const mSize = line.fontSize * fitScale;
@@ -708,8 +712,14 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
 }
 
 export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, opts, pageNumAnchor, diagrams = {}, personalGlyphs = {} }) {
-  const bw = bgImage.naturalWidth || bgImage.width;
-  const bh = bgImage.naturalHeight || bgImage.height;
+  const origW = bgImage.naturalWidth || bgImage.width;
+  const origH = bgImage.naturalHeight || bgImage.height;
+  // 2K HD supersampling for crisp handwriting & tiny math sub/superscripts even on compressed template photos
+  const upScale = origW < 1400 ? Math.min(2.0, Math.max(1.6, 1540 / origW)) : 1.0;
+  const bw = Math.round(origW * upScale);
+  const bh = Math.round(origH * upScale);
+  const scaledCorners = corners.map(([x, y]) => [x * upScale, y * upScale]);
+  const scaledAnchor = pageNumAnchor ? [pageNumAnchor[0] * upScale, pageNumAnchor[1] * upScale] : null;
 
   const flatMask = renderFlatPageMask(pageLines, pageNum, opts, diagrams, personalGlyphs);
   const flatCtx = flatMask.getContext('2d', { willReadFrequently: true });
@@ -728,13 +738,13 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
     [CANVAS_W, CANVAS_H],
     [0, CANVAS_H],
   ];
-  const H = solveHomography(srcQuad, corners);
+  const H = solveHomography(srcQuad, scaledCorners);
   const [h0, h1, h2, h3, h4, h5, h6, h7] = H;
 
-  const minX = Math.max(0, Math.floor(Math.min(corners[0][0], corners[1][0], corners[2][0], corners[3][0])) - 2);
-  const maxX = Math.min(bw - 1, Math.ceil(Math.max(corners[0][0], corners[1][0], corners[2][0], corners[3][0])) + 2);
-  const minY = Math.max(0, Math.floor(Math.min(corners[0][1], corners[1][1], corners[2][1], corners[3][1])) - 2);
-  const maxY = Math.min(bh - 1, Math.ceil(Math.max(corners[0][1], corners[1][1], corners[2][1], corners[3][1])) + 2);
+  const minX = Math.max(0, Math.floor(Math.min(scaledCorners[0][0], scaledCorners[1][0], scaledCorners[2][0], scaledCorners[3][0])) - 2);
+  const maxX = Math.min(bw - 1, Math.ceil(Math.max(scaledCorners[0][0], scaledCorners[1][0], scaledCorners[2][0], scaledCorners[3][0])) + 2);
+  const minY = Math.max(0, Math.floor(Math.min(scaledCorners[0][1], scaledCorners[1][1], scaledCorners[2][1], scaledCorners[3][1])) - 2);
+  const maxY = Math.min(bh - 1, Math.ceil(Math.max(scaledCorners[0][1], scaledCorners[1][1], scaledCorners[2][1], scaledCorners[3][1])) + 2);
 
   const cw1 = CANVAS_W - 1;
   const ch1 = CANVAS_H - 1;
@@ -784,21 +794,21 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
   }
   wCtx.putImageData(wImg, 0, 0);
 
-  if (opts.showPageNum && pageNumAnchor) {
+  if (opts.showPageNum && scaledAnchor) {
     const rngPn = createRng(888 + pageNum);
     wCtx.save();
-    wCtx.font = `30px "${opts.fontFamily || 'LongCang'}", serif`;
+    wCtx.font = `${(30 * upScale).toFixed(1)}px "${opts.fontFamily || 'LongCang'}", serif`;
     wCtx.fillStyle = `rgba(255,255,255,${(opts.inkDensity / 100).toFixed(2)})`;
     wCtx.textAlign = 'center';
     wCtx.textBaseline = 'middle';
-    wCtx.translate(pageNumAnchor[0] + rngPn.uniform(-2, 2), pageNumAnchor[1] + rngPn.uniform(-2, 2));
+    wCtx.translate(scaledAnchor[0] + rngPn.uniform(-2, 2) * upScale, scaledAnchor[1] + rngPn.uniform(-2, 2) * upScale);
     wCtx.rotate((rngPn.uniform(-4, 4) * Math.PI) / 180);
     wCtx.fillText(String(pageNum), 0, 0);
     wCtx.restore();
   }
 
   let finalMaskCanvas = warpedCanvas;
-  const blurPx = opts.blur ?? 0.45;
+  const blurPx = Math.min(0.42, (opts.blur ?? 0.22) * (upScale > 1 ? 0.85 : 1.0));
   if (blurPx > 0.05) {
     finalMaskCanvas = document.createElement('canvas');
     finalMaskCanvas.width = bw;
@@ -812,6 +822,8 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
   outCanvas.width = bw;
   outCanvas.height = bh;
   const oCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+  oCtx.imageSmoothingEnabled = true;
+  oCtx.imageSmoothingQuality = 'high';
   oCtx.drawImage(bgImage, 0, 0, bw, bh);
 
   const bgImgData = oCtx.getImageData(0, 0, bw, bh);
