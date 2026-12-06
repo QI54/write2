@@ -11,7 +11,7 @@
  * - Physically-inspired multiply ink compositing + camera lens softness + multi-page photo variation
  */
 
-import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts, getMathHandFonts, getMathFontScale } from './mathEngine.js?v=1.3.6';
+import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts, getMathHandFonts, getMathFontScale } from './mathEngine.js?v=1.3.7';
 export { setMathHandFonts };
 
 export const CANVAS_W = 2200;
@@ -518,10 +518,10 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
     const angleDeg = Math.max(-5.8, Math.min(6.0, rng.gauss(0.5 + lineProgress * 0.4, 2.1 * jitter)));
     const shear = rng.gauss(-0.045, 0.036 * jitter);
 
-    // Crisp, consistent 0.5mm gel-pen ink density (never washed-out grey)
-    let alpha = Math.max(0.84, Math.min(1.0, rng.gauss(inkDensity, 0.032) * inkBias));
-    if (dryInkProb > 0 && rng.random() < dryInkProb * 0.14) {
-      alpha *= rng.uniform(0.76, 0.88);
+    // Natural 0.5mm gel-pen ink density (subtle paper grain shows through; never pitch-black toner)
+    let alpha = Math.max(0.72, Math.min(0.96, rng.gauss(inkDensity, 0.045) * inkBias));
+    if (dryInkProb > 0 && rng.random() < dryInkProb * 0.16) {
+      alpha *= rng.uniform(0.72, 0.86);
     }
 
     let yPos = baselineY;
@@ -603,9 +603,9 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
       ctx.transform(sx, 0, shear, sy, 0, 0);
       ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
       ctx.fillText(ch, -fsize * 0.45, fsize * 0.35);
-      // Subtle 0.6px stroke thickening for authentic 0.5mm black gel pen crispness
-      ctx.lineWidth = Math.max(0.8, fsize * 0.012);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.55).toFixed(3)})`;
+      // Light 0.5mm gel-pen micro-stroke (avoids thick marker/toner look)
+      ctx.lineWidth = Math.max(0.45, fsize * 0.008);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.24).toFixed(3)})`;
       ctx.strokeText(ch, -fsize * 0.45, fsize * 0.35);
       ctx.restore();
     }
@@ -839,7 +839,7 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
   const bgPx = bgImgData.data;
   const mPx = finalMaskCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, bw, bh).data;
 
-  const [ir, ig, ib] = opts.inkRgb || [18, 20, 26];
+  const [ir, ig, ib] = opts.inkRgb || [46, 50, 58];
   const trFull = ir / 255;
   const tgFull = ig / 255;
   const tbFull = ib / 255;
@@ -847,14 +847,13 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
   for (let i = 0; i < bgPx.length; i += 4) {
     const m = mPx[i + 3];
     if (m > 0) {
-      // Physically-grounded 0.5mm gel-pen paper absorption + subtle ambient lighting coupling
+      // Physically-grounded 0.5mm gel-pen paper absorption (natural graphite-black sheen, never pitch-black toner)
       const pIdx = i >> 2;
-      const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.08;
+      const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.11;
       const paperLum = (bgPx[i] * 0.299 + bgPx[i + 1] * 0.587 + bgPx[i + 2] * 0.114) / 255.0;
-      // Slightly deeper ink absorption in paper shadow, ultra-subtle specular sheen on bright areas
-      const lightCouple = 1.04 - paperLum * 0.06;
-      let a = (m / 255) * (1.36 + fiber) * lightCouple;
-      if (a > 1) a = 1;
+      const lightCouple = 1.03 - paperLum * 0.08;
+      let a = (m / 255) * (1.02 + fiber) * lightCouple;
+      if (a > 0.94) a = 0.94;
       else if (a < 0) a = 0;
       const invA = 1 - a;
       bgPx[i] = (bgPx[i] * (invA + a * trFull)) | 0;

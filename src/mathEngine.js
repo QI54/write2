@@ -121,8 +121,8 @@ function getHandGlyphWidth(ch, fontSize) {
 
 function drawHandGlyph(ctx, ch, x, baselineY, fontSize, rng, jitter, inkAlpha) {
   const w = getHandGlyphWidth(ch, fontSize);
-  const lw = Math.max(2.6, fontSize * 0.052);
-  const a = Math.max(0.84, Math.min(1.0, inkAlpha * rng.gauss(1.0, 0.025)));
+  const lw = Math.max(2.2, fontSize * 0.043);
+  const a = Math.max(0.76, Math.min(0.95, inkAlpha * rng.gauss(1.0, 0.03)));
   const j = (s) => rng.gauss(0, s * jitter);
 
   ctx.save();
@@ -943,9 +943,9 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
         ctx.transform(1, 0, shear, 1, 0, 0);
         ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
         ctx.fillText(ch, -w / 2, fsize * 0.3);
-        // Subtle 0.5mm gel-pen stroke thickening so formula letters match CJK stroke weight!
-        ctx.lineWidth = Math.max(0.8, fsize * 0.015);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${(a * 0.58).toFixed(3)})`;
+        // Light 0.5mm gel-pen stroke weight matching CJK handwriting
+        ctx.lineWidth = Math.max(0.5, fsize * 0.009);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(a * 0.26).toFixed(3)})`;
         ctx.strokeText(ch, -w / 2, fsize * 0.3);
         ctx.restore();
         curX += w;

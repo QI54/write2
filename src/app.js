@@ -7,7 +7,7 @@ import {
   solveHomography,
   mapPoint,
   setMathHandFonts,
-} from './engine.js?v=1.3.6';
+} from './engine.js?v=1.3.7';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -162,10 +162,10 @@ const state = {
     organicWarp: 0.0,
     jitter: 1.0,
     mistakeRate: 1.2,
-    inkDensity: 96,
-    blur: 0.22,
-    dryInk: 8,
-    inkRgb: [18, 20, 26],
+    inkDensity: 84,
+    blur: 0.25,
+    dryInk: 10,
+    inkRgb: [46, 50, 58],
     pageVariation: true,
     showPageNum: true,
     fontFamily: 'LongCang',
