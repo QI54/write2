@@ -1,0 +1,793 @@
+/**
+ * RealInk v1.1 Photorealistic Handwriting Engine (Pure JS + HTML5 Canvas)
+ *
+ * Implements:
+ * - Seeded PRNG (Mulberry32 + Box-Muller Gaussian)
+ * - Natural CJK / Latin layout with kinsoku punctuation rules, paragraph indentation,
+ *   title/subtitle formatting, realistic mistake + 2-stroke pen strikethrough
+ * - Inline ($...$) and Display ($$...$$) handwritten LaTeX math rendering
+ * - Engineering diagram / circuit / waveform ink-extraction & perspective blending ([img:id])
+ * - 8-DOF Homography perspective warp with bilinear interpolation
+ * - Physically-inspired multiply ink compositing + camera lens softness + multi-page photo variation
+ */
+
+import { parseLatex, measureMathNode, drawMathNode } from './mathEngine.js';
+
+export const CANVAS_W = 2200;
+export const CANVAS_H = 2800;
+
+const NO_LINE_START = new Set('，。、；：！？）》】”’…,.!?;:)');
+const NARROW_PUNCT = new Set('，。、；：！？,.!?;:');
+const QUOTE_PUNCT = new Set('“”‘’"\'');
+const HALF_CHARS = /^[0-9a-zA-Z\-_\/%+@#&*()\[\]]$/;
+const COMMON_SLIP_CHARS = '的是一在了不有和人这中大为上个国我以要他时来用们生到作地于出就分对成会可主发年动同工也能下过子说产种面而方后多定行学法所民得经十三之进着等部度家电力里如水化高自二理起小物现实加量都两体制机当使点从业本去把性好应开它合还因由其些然前外天政四日那社义事平形相全表间样与关各重新线内数正心反你明看原又么利比或但质气第向道命此变条只没结解问意建月公无系军很情者最立代想已通并提直题党程展五果料象员革位入常文总次品式活设及管特件长求老头基资边流路级少图山统接知较将组见计别她手角期根论运农指几九区强放决西被干做必战先回则任取据处队南给色光门即保治北造百规热领七海口东导器压志世金增争济阶油思术极交受联什认六共权收证改清己美再采转更单风切打白教速花带安场身车例真务具万每目至达走积示议声报斗完类八离华名确才科张信马节话米整空元况今集温传土许步群广石记需段研界拉林律叫且究观越织装影算低持音众书布复容儿须际商非验连断深难近矿千周委素技备半办青省列习响约支般史感劳便团往酸历市克何除消构府称太准精值号率族维划选标写存候毛亲快效斯院查江型眼王按格养易置派层片始却专状育厂京识适属圆包火住调满县局照参红细引听该铁价严';
+
+// Shared scratch canvases for math measuring & per-char organic stroke warping (zero GC churn!)
+const _measureCtx = document.createElement('canvas').getContext('2d');
+const _glyphCanvas = document.createElement('canvas');
+_glyphCanvas.width = 240;
+_glyphCanvas.height = 240;
+const _glyphCtx = _glyphCanvas.getContext('2d');
+const _warpCanvas = document.createElement('canvas');
+_warpCanvas.width = 240;
+_warpCanvas.height = 240;
+const _warpCtx = _warpCanvas.getContext('2d');
+
+export function createRng(seed) {
+  let a = seed >>> 0;
+  function random() {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function uniform(min, max) {
+    return min + random() * (max - min);
+  }
+  function gauss(mean = 0, std = 1) {
+    let u = 0, v = 0;
+    while (u === 0) u = random();
+    while (v === 0) v = random();
+    const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    return mean + z * std;
+  }
+  function randint(min, max) {
+    return Math.floor(uniform(min, max + 1));
+  }
+  function pick(str) {
+    return str[Math.floor(random() * str.length)];
+  }
+  return { random, uniform, gauss, randint, pick };
+}
+
+export function solveHomography(srcPts, dstPts) {
+  const A = [];
+  const B = [];
+  for (let i = 0; i < 4; i++) {
+    const [u, v] = srcPts[i];
+    const [x, y] = dstPts[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+    B.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
+    B.push(v);
+  }
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    let piv = i;
+    for (let r = i + 1; r < n; r++) {
+      if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+    }
+    [A[i], A[piv]] = [A[piv], A[i]];
+    [B[i], B[piv]] = [B[piv], B[i]];
+    const div = A[i][i] || 1e-12;
+    for (let c = 0; c < n; c++) A[i][c] /= div;
+    B[i] /= div;
+    for (let r = 0; r < n; r++) {
+      if (r !== i) {
+        const f = A[r][i];
+        for (let c = 0; c < n; c++) A[r][c] -= f * A[i][c];
+        B[r] -= f * B[i];
+      }
+    }
+  }
+  return B;
+}
+
+export function mapPoint(H, x, y) {
+  const w = H[6] * x + H[7] * y + 1;
+  return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w];
+}
+
+/**
+ * Split a paragraph into text chars and inline $...$ LaTeX segments
+ */
+function parseParagraphSegments(para) {
+  const segs = [];
+  const regex = /\$([^$]+)\$/g;
+  let lastIdx = 0;
+  let m;
+  while ((m = regex.exec(para)) !== null) {
+    if (m.index > lastIdx) {
+      segs.push({ type: 'text', value: para.slice(lastIdx, m.index) });
+    }
+    segs.push({ type: 'math', value: m[1] });
+    lastIdx = regex.lastIndex;
+  }
+  if (lastIdx < para.length) {
+    segs.push({ type: 'text', value: para.slice(lastIdx) });
+  }
+  return segs;
+}
+
+/**
+ * Normalize text pasted directly from Doubao, ChatGPT, DeepSeek, or DaxueSouti (大学搜题酱):
+ * - Converts \(...\) -> $...$ and \[...\] -> $$...$$
+ * - Strips Markdown headings (###), bold (**), inline code (`), horizontal rules (---)
+ * - Unwraps \begin{aligned}...\end{aligned} into clean display math lines
+ */
+export function normalizeAiAnswerText(raw) {
+  let s = (raw || '').replace(/\r\n/g, '\n');
+
+  // Unwrap aligned / cases multiline blocks inside \[ ... \] or $$ ... $$
+  s = s.replace(/\\begin\{aligned\}([\s\S]*?)\\end\{aligned\}/g, (_, body) => {
+    return body
+      .split('\\\\')
+      .map((line) => line.replace(/&/g, '').trim())
+      .filter(Boolean)
+      .map((line) => `\n$$${line}$$\n`)
+      .join('');
+  });
+
+  // Convert \[ ... \] (possibly multiline) to single-line $$ ... $$
+  s = s.replace(/\\\[([\s\S]*?)\\\]/g, (_, inner) => {
+    const clean = inner.replace(/\n+/g, ' ').replace(/\\displaystyle\s*/g, '').trim();
+    return clean ? `\n$$${clean}$$\n` : '';
+  });
+
+  // Convert \( ... \) to inline $ ... $
+  s = s.replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => {
+    const clean = inner.replace(/\n+/g, ' ').replace(/\\displaystyle\s*/g, '').trim();
+    return clean ? `$${clean}$` : '';
+  });
+
+  // Clean common Markdown artifacts from AI answers
+  s = s
+    .replace(/^#{1,6}\s+/gm, '') // ### headings
+    .replace(/^\s*[-*_]{3,}\s*$/gm, '') // --- dividers
+    .replace(/\*\*(.+?)\*\*/g, '$1') // **bold**
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1') // `code`
+    .replace(/^\s*[-*•]\s+/gm, '· ') // bullet lists
+    .replace(/\\displaystyle\s*/g, '')
+    .replace(/\n{3,}/g, '\n\n');
+
+  return s;
+}
+
+/**
+ * Paginate text (with LaTeX $...$ / $$...$$ and [img:id] diagrams) into pages of `numRows` rows.
+ * Note: Display equations and diagrams can occupy multiple rows seamlessly.
+ */
+export function layoutDocument(rawText, opts, diagrams = {}) {
+  const rng = createRng(opts.seed || 2026);
+  const paras = normalizeAiAnswerText(rawText)
+    .split('\n')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+
+  if (paras.length === 0) return [[]];
+
+  const baseSize = opts.fontSize || 96;
+  const numRows = opts.numRows || 20;
+  const fontFamily = opts.fontFamily || 'LongCang';
+  const leftMargin = 42;
+  const rightMargin = CANVAS_W - 46;
+  const usableW = rightMargin - leftMargin;
+  const mistakeRate = (opts.mistakeRate ?? 1.2) / 100;
+
+  // Each entry in `rows` represents 1 ruled row slot (or a multi-row span followed by 'skip' slots)
+  const rows = [];
+  let startIdx = 0;
+
+  if (opts.hasTitle && paras.length >= 1 && !paras[0].startsWith('$$') && !paras[0].startsWith('[img:')) {
+    rows.push({ type: 'title', text: paras[0] });
+    startIdx = 1;
+    if (
+      paras.length >= 2 &&
+      paras[1].length <= 36 &&
+      !paras[1].startsWith('$$') &&
+      !paras[1].startsWith('[img:') &&
+      !paras[1].includes('$')
+    ) {
+      rows.push({ type: 'subtitle', text: paras[1] });
+      startIdx = 2;
+    }
+  }
+
+  for (let pIdx = startIdx; pIdx < paras.length; pIdx++) {
+    const para = paras[pIdx];
+
+    // 1. Engineering diagram placeholder: [img:id] or [img:id:rows]
+    const imgMatch = para.match(/^\[img:([a-zA-Z0-9_-]+)(?::(\d+))?\]$/);
+    if (imgMatch && diagrams[imgMatch[1]]) {
+      const span = Math.max(2, Math.min(8, parseInt(imgMatch[2] || '5', 10)));
+      rows.push({ type: 'diagram', id: imgMatch[1], span });
+      for (let k = 1; k < span; k++) rows.push({ type: 'skip' });
+      continue;
+    }
+
+    // 2. Display math block: $$ ... $$
+    const dispMatch = para.match(/^\$\$(.+)\$\$$/);
+    if (dispMatch) {
+      const ast = parseLatex(dispMatch[1]);
+      const mSize = baseSize * 0.92;
+      const box = measureMathNode(_measureCtx, ast, mSize, fontFamily);
+      const span = box.ascent + box.descent > (CANVAS_H / numRows) * 1.15 ? 2 : 1;
+      rows.push({ type: 'displayMath', ast, box, fontSize: mSize, span });
+      for (let k = 1; k < span; k++) rows.push({ type: 'skip' });
+      continue;
+    }
+
+    // 3. Body paragraph (with inline $...$ LaTeX support)
+    const segs = parseParagraphSegments(para);
+    const items = [];
+    for (const seg of segs) {
+      if (seg.type === 'math') {
+        const ast = parseLatex(seg.value);
+        const mSize = baseSize * 0.86;
+        const box = measureMathNode(_measureCtx, ast, mSize, fontFamily);
+        items.push({ kind: 'math', ast, box, fontSize: mSize, adv: box.width + baseSize * 0.14 });
+      } else {
+        const txt = seg.value;
+        for (let cIdx = 0; cIdx < txt.length; cIdx++) {
+          const ch = txt[cIdx];
+          if (
+            mistakeRate > 0 &&
+            cIdx > 3 &&
+            cIdx < txt.length - 3 &&
+            !NARROW_PUNCT.has(ch) &&
+            !QUOTE_PUNCT.has(ch) &&
+            ch !== ' ' &&
+            rng.random() < mistakeRate
+          ) {
+            const wrongCh = HALF_CHARS.test(ch)
+              ? String.fromCharCode(97 + rng.randint(0, 25))
+              : rng.pick(COMMON_SLIP_CHARS);
+            items.push({ kind: 'strike', ch: wrongCh, strikeStyle: rng.random() < 0.72 ? 'slash' : 'scribble' });
+          }
+          items.push({ kind: 'char', ch });
+        }
+      }
+    }
+
+    let isFirstLine = true;
+    let curItems = [];
+    const indentPx = opts.indent ? rng.uniform(1.85, 2.18) * baseSize * 0.9 : 0;
+    let curX = isFirstLine ? indentPx : rng.uniform(-6, 10);
+    let lineLimit = usableW - rng.uniform(0, 52);
+
+    let i = 0;
+    while (i < items.length) {
+      const item = items[i];
+      let adv = item.adv;
+      if (item.kind !== 'math') {
+        const ch = item.ch;
+        // Organic human kerning rhythm: occasional tight word-pair cohesion & natural breathing room
+        const rhythm = 1.0 + 0.065 * Math.sin(i * 1.15 + pIdx * 2.3) + rng.gauss(0, 0.045);
+        if (ch === ' ') adv = baseSize * rng.uniform(0.30, 0.42);
+        else if (NARROW_PUNCT.has(ch)) adv = baseSize * rng.uniform(0.42, 0.56);
+        else if (QUOTE_PUNCT.has(ch)) adv = baseSize * rng.uniform(0.40, 0.54);
+        else if (HALF_CHARS.test(ch)) adv = baseSize * rng.uniform(0.50, 0.62);
+        else if (ch === '—' || ch === '…') adv = baseSize * 0.85;
+        else if (item.kind === 'strike') adv = baseSize * rng.uniform(0.94, 1.08);
+        else adv = baseSize * rng.uniform(0.80, 0.94) * Math.max(0.84, Math.min(1.14, rhythm));
+      }
+
+      if (curX + adv > lineLimit && curItems.length > 0) {
+        if (item.kind !== 'math' && NO_LINE_START.has(item.ch) && curX + adv < usableW + 38) {
+          curItems.push({ ...item, adv });
+          i++;
+        }
+        rows.push({
+          type: 'body',
+          items: curItems,
+          indent: isFirstLine ? indentPx : rng.uniform(-5, 12),
+        });
+        isFirstLine = false;
+        curItems = [];
+        curX = rng.uniform(-5, 12);
+        lineLimit = usableW - rng.uniform(0, 56);
+        continue;
+      }
+
+      curItems.push({ ...item, adv });
+      curX += adv;
+      i++;
+    }
+
+    if (curItems.length > 0) {
+      rows.push({
+        type: 'body',
+        items: curItems,
+        indent: isFirstLine ? indentPx : rng.uniform(-5, 12),
+      });
+    }
+  }
+
+  // Paginate cleanly without splitting multi-row blocks across page boundaries
+  const pages = [];
+  let curPage = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.type === 'skip') continue;
+    const span = r.span || 1;
+    if (curPage.length + span > numRows && curPage.length > 0) {
+      pages.push(curPage);
+      curPage = [];
+    }
+    curPage.push(r);
+    for (let k = 1; k < span; k++) curPage.push({ type: 'skip' });
+  }
+  if (curPage.length > 0) pages.push(curPage);
+  return pages.length ? pages : [[]];
+}
+
+function drawStrikethrough(ctx, x, y, w, h, rng, style, inkAlpha) {
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, inkAlpha * 0.95)})`;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (style === 'scribble') {
+    ctx.lineWidth = rng.uniform(5.0, 7.5);
+    ctx.beginPath();
+    const strokes = rng.randint(3, 4);
+    ctx.moveTo(x - rng.uniform(3, 8), y - h * 0.72 + rng.uniform(-5, 5));
+    for (let k = 0; k < strokes; k++) {
+      const tx = k % 2 === 0 ? x + w + rng.uniform(4, 10) : x - rng.uniform(2, 7);
+      const ty = y - h * (0.72 - (k + 1) * (0.55 / strokes)) + rng.uniform(-6, 6);
+      ctx.lineTo(tx, ty);
+    }
+    ctx.stroke();
+  } else {
+    for (let s = 0; s < 2; s++) {
+      ctx.lineWidth = rng.uniform(5.0, 8.0);
+      let x1 = x - rng.uniform(4, 10);
+      let y1 = y - h * rng.uniform(0.15, 0.45);
+      let x2 = x + w + rng.uniform(4, 12);
+      let y2 = y - h * rng.uniform(0.55, 0.85);
+      if (rng.random() < 0.5) [y1, y2] = [y2, y1];
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo((x1 + x2) / 2 + rng.uniform(-5, 5), (y1 + y2) / 2 + rng.uniform(-5, 5), x2, y2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * Convert an uploaded diagram / circuit / waveform image into a white-on-transparent ink mask
+ * by extracting dark strokes and discarding white/bright paper background.
+ */
+export function extractDiagramInkCanvas(img) {
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth || img.width;
+  c.height = img.naturalHeight || img.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(0, 0, c.width, c.height);
+  const px = data.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    const origA = px[i + 3] / 255;
+    // Map dark strokes (lum < 215) to ink opacity, white background to transparent
+    let ink = 0;
+    if (lum < 220) {
+      ink = Math.min(1, ((220 - lum) / 145) * 1.15) * origA;
+    }
+    px[i] = 255;
+    px[i + 1] = 255;
+    px[i + 2] = 255;
+    px[i + 3] = Math.round(ink * 245);
+  }
+  ctx.putImageData(data, 0, 0);
+  return c;
+}
+
+function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGlyphs = {}) {
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = CANVAS_W;
+  maskCanvas.height = CANVAS_H;
+  const ctx = maskCanvas.getContext('2d');
+
+  const rng = createRng((opts.seed || 2026) + pageNum * 997);
+  const numRows = opts.numRows || 20;
+  const rowH = CANVAS_H / numRows;
+  const baseSize = opts.fontSize || 96;
+  const leftMargin = 42;
+  const jitter = opts.jitter ?? 1.0;
+  const organicWarp = opts.organicWarp ?? 0.0; // Keep strokes razor-crisp by default (like 0.5mm gel pen)
+  const archAmp = opts.arch ?? 11;
+  const baselineShift = opts.baselineShift ?? -9;
+  const inkDensity = (opts.inkDensity ?? 95) / 100;
+  const dryInkProb = (opts.dryInk ?? 8) / 100;
+  const fontFamily = opts.fontFamily || 'LongCang';
+  const mixPool = opts.mixMode && Array.isArray(opts.mixFonts) && opts.mixFonts.length > 0 ? opts.mixFonts : [fontFamily];
+  // Per-font optical size compensation so smaller fonts (like Bole/ChenYuluoyan) match naturally when mixed!
+  const fontScaleMap = {
+    BoleHandwriting: 1.18,
+    KleeOne: 0.94,
+    LXGWWenKai: 0.94,
+    Yozai: 0.98,
+    Xiaolai: 0.96,
+    ChenYuluoyan: 1.16,
+  };
+
+  const rowBaseline = (rowIdx) => {
+    const y = (rowIdx + 1) * rowH;
+    const arch = archAmp * Math.sin((Math.PI * (rowIdx + 0.5)) / numRows);
+    return y + arch + baselineShift;
+  };
+
+  function drawChar(ch, px, baselineY, charSize, inkBias, lineProgress = 0.5) {
+    // Pick active font (supports plotter-style Multi-Font Mixing!)
+    const activeFamily = mixPool.length > 1 ? mixPool[Math.floor(rng.random() * mixPool.length)] : mixPool[0];
+    const opticalScale = fontScaleMap[activeFamily] || 1.0;
+
+    // Exact natural human variation matching the photorealistic Python reference
+    const sizeVar = Math.max(0.88, Math.min(1.12, rng.gauss(1.0, 0.042 * jitter)));
+    const fsize = charSize * opticalScale * sizeVar;
+    const sx = Math.max(0.90, Math.min(1.11, rng.gauss(1.0, 0.048 * jitter)));
+    const sy = Math.max(0.91, Math.min(1.10, rng.gauss(1.0, 0.045 * jitter)));
+    const angleDeg = Math.max(-5.8, Math.min(6.0, rng.gauss(0.5 + lineProgress * 0.4, 2.1 * jitter)));
+    const shear = rng.gauss(-0.045, 0.036 * jitter);
+
+    // Crisp, consistent 0.5mm gel-pen ink density (never washed-out grey)
+    let alpha = Math.max(0.84, Math.min(1.0, rng.gauss(inkDensity, 0.032) * inkBias));
+    if (dryInkProb > 0 && rng.random() < dryInkProb * 0.14) {
+      alpha *= rng.uniform(0.76, 0.88);
+    }
+
+    let yPos = baselineY;
+    let xPos = px;
+    if (NARROW_PUNCT.has(ch)) {
+      yPos = baselineY - rng.uniform(4, 12);
+      xPos += rng.uniform(-4, 4);
+    } else if (QUOTE_PUNCT.has(ch)) {
+      yPos = baselineY - charSize * 0.48;
+      xPos += rng.uniform(-3, 5);
+    } else if (ch === '—') {
+      yPos = baselineY - charSize * 0.28;
+    } else if ('一二三'.includes(ch)) {
+      yPos = baselineY - charSize * 0.22;
+    } else {
+      yPos = baselineY - rng.uniform(5, 14);
+    }
+
+    // Priority 1: Use user's own photographed personal handwriting glyph if extracted!
+    if (opts.usePersonalGlyphs && personalGlyphs && personalGlyphs[ch]) {
+      const gCanvas = personalGlyphs[ch];
+      const drawSize = charSize * sizeVar * 1.02;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(xPos + drawSize * 0.46, yPos - drawSize * 0.42);
+      ctx.rotate((angleDeg * Math.PI) / 180);
+      ctx.transform(sx, 0, shear * 0.5, sy, 0, 0);
+      ctx.drawImage(gCanvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+      ctx.restore();
+      return { alpha, fsize: drawSize };
+    }
+
+    // Optional organic warp only when explicitly dialed up (> 0.05)
+    if (organicWarp > 0.05 && ch.length === 1 && !NARROW_PUNCT.has(ch)) {
+      const box = 240;
+      const cx = box / 2;
+      const cy = box * 0.64;
+
+      _glyphCtx.clearRect(0, 0, box, box);
+      _glyphCtx.font = `${fsize.toFixed(1)}px "${activeFamily}", serif`;
+      _glyphCtx.textAlign = 'center';
+      _glyphCtx.textBaseline = 'alphabetic';
+      _glyphCtx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+      _glyphCtx.fillText(ch, cx, cy);
+
+      const ampX = fsize * 0.018 * organicWarp;
+      const ampY = fsize * 0.016 * organicWarp;
+      const phX = rng.uniform(0, Math.PI * 2);
+      const phY = rng.uniform(0, Math.PI * 2);
+
+      _warpCtx.clearRect(0, 0, box, box);
+      const strips = 16;
+      const sh = box / strips;
+      for (let s = 0; s < strips; s++) {
+        const sy0 = s * sh;
+        const dx = ampX * Math.sin((s / strips) * Math.PI * 1.4 + phX);
+        _warpCtx.drawImage(_glyphCanvas, 0, sy0, box, sh + 1, dx, sy0, box, sh + 1);
+      }
+
+      ctx.save();
+      ctx.translate(xPos + fsize * 0.45, yPos - fsize * 0.35);
+      ctx.rotate((angleDeg * Math.PI) / 180);
+      ctx.transform(sx, 0, shear, sy, 0, 0);
+      const sw = box / strips;
+      const offX = -cx;
+      const offY = -(cy - fsize * 0.35);
+      for (let s = 0; s < strips; s++) {
+        const sx0 = s * sw;
+        const dy = ampY * Math.sin((s / strips) * Math.PI * 1.4 + phY);
+        ctx.drawImage(_warpCanvas, sx0, 0, sw + 1, box, offX + sx0, offY + dy, sw + 1, box);
+      }
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.font = `${fsize.toFixed(1)}px "${activeFamily}", serif`;
+      ctx.textBaseline = 'alphabetic';
+      ctx.translate(xPos + fsize * 0.45, yPos - fsize * 0.35);
+      ctx.rotate((angleDeg * Math.PI) / 180);
+      ctx.transform(sx, 0, shear, sy, 0, 0);
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+      ctx.fillText(ch, -fsize * 0.45, fsize * 0.35);
+      // Subtle 0.6px stroke thickening for authentic 0.5mm black gel pen crispness
+      ctx.lineWidth = Math.max(0.8, fsize * 0.012);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.55).toFixed(3)})`;
+      ctx.strokeText(ch, -fsize * 0.45, fsize * 0.35);
+      ctx.restore();
+    }
+
+    return { alpha, fsize };
+  }
+
+  for (let rowIdx = 0; rowIdx < pageLines.length; rowIdx++) {
+    const line = pageLines[rowIdx];
+    if (!line || line.type === 'skip') continue;
+
+    const baseY = rowBaseline(rowIdx);
+    const lineSlope = rng.gauss(0.0, 0.0022 * jitter);
+    const waveAmp = rng.uniform(2.0, 5.8) * jitter;
+    const waveFreq = rng.uniform(1.2, 2.6);
+    const wavePhase = rng.uniform(0, Math.PI * 2);
+    const rowInkBias = rng.gauss(1.0, 0.028);
+
+    const calcYOff = (x) => {
+      const t = x / CANVAS_W;
+      return (
+        lineSlope * (x - CANVAS_W / 2) +
+        waveAmp * Math.sin(waveFreq * Math.PI * t + wavePhase) +
+        rng.gauss(0, 3.2 * jitter)
+      );
+    };
+
+    if (line.type === 'diagram') {
+      const diag = diagrams[line.id];
+      if (diag && diag.inkCanvas) {
+        const boxH = line.span * rowH - 24;
+        const boxW = CANVAS_W - leftMargin * 2 - 120;
+        const scale = Math.min(boxW / diag.inkCanvas.width, boxH / diag.inkCanvas.height);
+        const dw = diag.inkCanvas.width * scale;
+        const dh = diag.inkCanvas.height * scale;
+        const topY = rowIdx * rowH + 12 + (boxH - dh) / 2;
+        const dx = (CANVAS_W - dw) / 2 + rng.uniform(-24, 24);
+        ctx.save();
+        ctx.globalAlpha = inkDensity * 0.94;
+        ctx.translate(dx + dw / 2, topY + dh / 2);
+        ctx.rotate((rng.uniform(-0.8, 0.8) * Math.PI) / 180);
+        ctx.drawImage(diag.inkCanvas, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+      }
+      continue;
+    }
+
+    if (line.type === 'displayMath') {
+      const spanRows = line.span || 1;
+      const midY = rowBaseline(rowIdx + (spanRows - 1) * 0.5) - (spanRows > 1 ? rowH * 0.12 : 12);
+      const maxW = CANVAS_W - leftMargin * 2 - 120;
+      const fitScale = line.box.width > maxW ? maxW / line.box.width : 1.0;
+      const mSize = line.fontSize * fitScale;
+      const startX = Math.max(leftMargin + 80, (CANVAS_W - line.box.width * fitScale) / 2 + rng.uniform(-30, 30));
+      drawMathNode(ctx, line.ast, startX, midY, mSize, fontFamily, rng, jitter, inkDensity * rowInkBias);
+      continue;
+    }
+
+    if (line.type === 'title') {
+      const txt = line.text;
+      const titleSize = baseSize * 1.08;
+      const estW = txt.length * titleSize * 0.92;
+      let x = (CANVAS_W - estW) / 2 + rng.uniform(-18, 18);
+      for (const ch of txt) {
+        drawChar(ch, x, baseY + calcYOff(x), titleSize, rowInkBias * 1.04);
+        x += HALF_CHARS.test(ch) ? titleSize * 0.6 : titleSize * rng.uniform(0.88, 0.99);
+      }
+    } else if (line.type === 'subtitle') {
+      const txt = line.text;
+      const subSize = baseSize * 0.88;
+      const estW = txt.length * subSize * 0.84;
+      let x = CANVAS_W - estW - rng.uniform(80, 150);
+      for (const ch of txt) {
+        drawChar(ch, x, baseY + calcYOff(x), subSize, rowInkBias);
+        x += HALF_CHARS.test(ch)
+          ? subSize * rng.uniform(0.58, 0.68)
+          : ch === '—'
+          ? subSize * 0.85
+          : subSize * rng.uniform(0.82, 0.93);
+      }
+    } else {
+      let x = leftMargin + (line.indent || 0);
+      for (const item of line.items) {
+        if (item.kind === 'math') {
+          const yOff = calcYOff(x);
+          drawMathNode(ctx, item.ast, x + 6, baseY - 10 + yOff, item.fontSize, fontFamily, rng, jitter, inkDensity * rowInkBias);
+          x += item.adv;
+        } else {
+          const ch = item.ch;
+          if (ch !== ' ') {
+            const cSize = HALF_CHARS.test(ch) ? baseSize * 0.88 : baseSize;
+            const yOff = calcYOff(x);
+            const { alpha, fsize } = drawChar(ch, x, baseY + yOff, cSize, rowInkBias, x / CANVAS_W);
+            if (item.kind === 'strike') {
+              drawStrikethrough(ctx, x, baseY + yOff - 4, fsize * 0.88, fsize * 0.82, rng, item.strikeStyle, alpha);
+            }
+          }
+          x += item.adv;
+        }
+      }
+    }
+  }
+
+  return maskCanvas;
+}
+
+export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, opts, pageNumAnchor, diagrams = {}, personalGlyphs = {} }) {
+  const bw = bgImage.naturalWidth || bgImage.width;
+  const bh = bgImage.naturalHeight || bgImage.height;
+
+  const flatMask = renderFlatPageMask(pageLines, pageNum, opts, diagrams, personalGlyphs);
+  const flatCtx = flatMask.getContext('2d', { willReadFrequently: true });
+  const flatData = flatCtx.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
+
+  const warpedCanvas = document.createElement('canvas');
+  warpedCanvas.width = bw;
+  warpedCanvas.height = bh;
+  const wCtx = warpedCanvas.getContext('2d', { willReadFrequently: true });
+  const wImg = wCtx.createImageData(bw, bh);
+  const wData = wImg.data;
+
+  const srcQuad = [
+    [0, 0],
+    [CANVAS_W, 0],
+    [CANVAS_W, CANVAS_H],
+    [0, CANVAS_H],
+  ];
+  const H = solveHomography(srcQuad, corners);
+  const [h0, h1, h2, h3, h4, h5, h6, h7] = H;
+
+  const minX = Math.max(0, Math.floor(Math.min(corners[0][0], corners[1][0], corners[2][0], corners[3][0])) - 2);
+  const maxX = Math.min(bw - 1, Math.ceil(Math.max(corners[0][0], corners[1][0], corners[2][0], corners[3][0])) + 2);
+  const minY = Math.max(0, Math.floor(Math.min(corners[0][1], corners[1][1], corners[2][1], corners[3][1])) - 2);
+  const maxY = Math.min(bh - 1, Math.ceil(Math.max(corners[0][1], corners[1][1], corners[2][1], corners[3][1])) + 2);
+
+  const cw1 = CANVAS_W - 1;
+  const ch1 = CANVAS_H - 1;
+
+  for (let y = minY; y <= maxY; y++) {
+    const h1y = h1 * y + h2;
+    const h4y = h4 * y + h5;
+    const h7y = h7 * y + 1;
+    const rowOffset = y * bw;
+
+    for (let x = minX; x <= maxX; x++) {
+      const denom = h6 * x + h7y;
+      const u = (h0 * x + h1y) / denom;
+      if (u < 0 || u >= cw1) continue;
+      const v = (h3 * x + h4y) / denom;
+      if (v < 0 || v >= ch1) continue;
+
+      const u0 = u | 0;
+      const v0 = v | 0;
+      const du = u - u0;
+      const dv = v - v0;
+
+      const idx00 = (v0 * CANVAS_W + u0) * 4 + 3;
+      const idx10 = idx00 + 4;
+      const idx01 = idx00 + CANVAS_W * 4;
+      const idx11 = idx01 + 4;
+
+      const a00 = flatData[idx00];
+      const a10 = flatData[idx10];
+      const a01 = flatData[idx01];
+      const a11 = flatData[idx11];
+
+      if ((a00 | a10 | a01 | a11) === 0) continue;
+
+      const top = a00 + (a10 - a00) * du;
+      const bot = a01 + (a11 - a01) * du;
+      const alpha = top + (bot - top) * dv;
+
+      if (alpha > 1) {
+        const outIdx = (rowOffset + x) * 4;
+        wData[outIdx] = 255;
+        wData[outIdx + 1] = 255;
+        wData[outIdx + 2] = 255;
+        wData[outIdx + 3] = alpha > 255 ? 255 : alpha | 0;
+      }
+    }
+  }
+  wCtx.putImageData(wImg, 0, 0);
+
+  if (opts.showPageNum && pageNumAnchor) {
+    const rngPn = createRng(888 + pageNum);
+    wCtx.save();
+    wCtx.font = `30px "${opts.fontFamily || 'LongCang'}", serif`;
+    wCtx.fillStyle = `rgba(255,255,255,${(opts.inkDensity / 100).toFixed(2)})`;
+    wCtx.textAlign = 'center';
+    wCtx.textBaseline = 'middle';
+    wCtx.translate(pageNumAnchor[0] + rngPn.uniform(-2, 2), pageNumAnchor[1] + rngPn.uniform(-2, 2));
+    wCtx.rotate((rngPn.uniform(-4, 4) * Math.PI) / 180);
+    wCtx.fillText(String(pageNum), 0, 0);
+    wCtx.restore();
+  }
+
+  let finalMaskCanvas = warpedCanvas;
+  const blurPx = opts.blur ?? 0.45;
+  if (blurPx > 0.05) {
+    finalMaskCanvas = document.createElement('canvas');
+    finalMaskCanvas.width = bw;
+    finalMaskCanvas.height = bh;
+    const bCtx = finalMaskCanvas.getContext('2d', { willReadFrequently: true });
+    bCtx.filter = `blur(${blurPx.toFixed(2)}px)`;
+    bCtx.drawImage(warpedCanvas, 0, 0);
+  }
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = bw;
+  outCanvas.height = bh;
+  const oCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+  oCtx.drawImage(bgImage, 0, 0, bw, bh);
+
+  const bgImgData = oCtx.getImageData(0, 0, bw, bh);
+  const bgPx = bgImgData.data;
+  const mPx = finalMaskCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, bw, bh).data;
+
+  const [ir, ig, ib] = opts.inkRgb || [18, 20, 26];
+  const trFull = ir / 255;
+  const tgFull = ig / 255;
+  const tbFull = ib / 255;
+
+  for (let i = 0; i < bgPx.length; i += 4) {
+    const m = mPx[i + 3];
+    if (m > 0) {
+      // Crisp 0.5mm black gel-pen saturation curve + ultra-subtle paper fiber grain
+      const pIdx = i >> 2;
+      const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.06;
+      let a = (m / 255) * (1.36 + fiber);
+      if (a > 1) a = 1;
+      else if (a < 0) a = 0;
+      const invA = 1 - a;
+      bgPx[i] = (bgPx[i] * (invA + a * trFull)) | 0;
+      bgPx[i + 1] = (bgPx[i + 1] * (invA + a * tgFull)) | 0;
+      bgPx[i + 2] = (bgPx[i + 2] * (invA + a * tbFull)) | 0;
+    }
+  }
+  oCtx.putImageData(bgImgData, 0, 0);
+
+  if (opts.pageVariation && pageNum > 1) {
+    const rngV = createRng(2026 + pageNum * 71);
+    let angle = rngV.uniform(-0.62, 0.62);
+    if (Math.abs(angle) < 0.22) angle = pageNum % 2 === 0 ? 0.38 : -0.42;
+    const bright = rngV.uniform(0.975, 1.025);
+
+    const varCanvas = document.createElement('canvas');
+    varCanvas.width = bw;
+    varCanvas.height = bh;
+    const vCtx = varCanvas.getContext('2d');
+    vCtx.filter = `brightness(${bright.toFixed(3)})`;
+    vCtx.translate(bw / 2 + rngV.uniform(-3, 3), bh / 2 + rngV.uniform(-3, 3));
+    vCtx.rotate((angle * Math.PI) / 180);
+    vCtx.scale(1.028, 1.028);
+    vCtx.drawImage(outCanvas, -bw / 2, -bh / 2);
+    return varCanvas;
+  }
+
+  return outCanvas;
+}
