@@ -11,7 +11,8 @@
  * - Physically-inspired multiply ink compositing + camera lens softness + multi-page photo variation
  */
 
-import { parseLatex, measureMathNode, drawMathNode } from './mathEngine.js?v=1.3.2';
+import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts } from './mathEngine.js?v=1.3.4';
+export { setMathHandFonts };
 
 export const CANVAS_W = 2200;
 export const CANVAS_H = 2800;

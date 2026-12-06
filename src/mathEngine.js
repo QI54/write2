@@ -56,6 +56,208 @@ const IGNORE_CMDS = new Set([
 
 const BIG_OPS = new Set(['int', 'iint', 'iiint', 'oint', 'sum', 'prod']);
 
+// Plotter-style multi-font handwriting pool for math Latin letters, digits & operators
+let MATH_HAND_POOL = [];
+const MATH_FONT_SCALE = {
+  Caveat: 1.16,
+  Kalam: 0.98,
+  Handlee: 1.02,
+  PatrickHand: 1.04,
+  BadScript: 1.05,
+  ArchitectsDaughter: 0.92,
+  NothingYouCouldDo: 1.08,
+  ReenieBeanie: 1.24,
+  IndieFlower: 1.02,
+  GloriaHallelujah: 0.88,
+  MarckScript: 1.12,
+  Schoolbell: 1.02,
+};
+
+export function setMathHandFonts(fontIds) {
+  if (Array.isArray(fontIds)) {
+    MATH_HAND_POOL = fontIds.filter(Boolean);
+  }
+}
+
+function isMathLatinChar(ch) {
+  return /^[a-zA-Z0-9()\[\]{}=+\-*/.,!|:;<>?'"]$/.test(ch);
+}
+
+function getMeasureFontForChar(ch, fallbackFamily) {
+  if (isMathLatinChar(ch) && MATH_HAND_POOL.length > 0) {
+    return MATH_HAND_POOL[0];
+  }
+  return fallbackFamily;
+}
+
+const HAND_GLYPHS = new Set(['λ', 'π', '∞', '∼', '…', '⋯']);
+
+function getHandGlyphWidth(ch, fontSize) {
+  if (ch === 'λ') return fontSize * 0.56;
+  if (ch === 'π') return fontSize * 0.62;
+  if (ch === '∞') return fontSize * 0.82;
+  if (ch === '∼') return fontSize * 0.66;
+  if (ch === '…' || ch === '⋯') return fontSize * 0.78;
+  return fontSize * 0.6;
+}
+
+function drawHandGlyph(ctx, ch, x, baselineY, fontSize, rng, jitter, inkAlpha) {
+  const w = getHandGlyphWidth(ch, fontSize);
+  const lw = Math.max(2.6, fontSize * 0.052);
+  const a = Math.max(0.84, Math.min(1.0, inkAlpha * rng.gauss(1.0, 0.025)));
+  const j = (s) => rng.gauss(0, s * jitter);
+
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+  ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (ch === 'λ') {
+    // Natural student handwritten lambda: curved main diagonal + lower-left leg
+    const x0 = x + w * 0.22 + j(1.2);
+    const y0 = baselineY - fontSize * 0.72 + j(1.2);
+    const x1 = x + w * 0.84 + j(1.4);
+    const y1 = baselineY - fontSize * 0.02 + j(1.2);
+    ctx.beginPath();
+    ctx.moveTo(x0 - w * 0.1, y0 + fontSize * 0.04);
+    ctx.quadraticCurveTo(x0 + w * 0.14, y0 - fontSize * 0.06, x0 + w * 0.24, y0 + fontSize * 0.14);
+    ctx.quadraticCurveTo(x + w * 0.56, baselineY - fontSize * 0.34, x1, y1);
+    ctx.stroke();
+
+    const mx = x + w * 0.48 + j(1.0);
+    const my = baselineY - fontSize * 0.38 + j(1.0);
+    ctx.beginPath();
+    ctx.moveTo(mx, my);
+    ctx.quadraticCurveTo(x + w * 0.32 + j(1.2), baselineY - fontSize * 0.16, x + w * 0.12 + j(1.2), baselineY + fontSize * 0.01 + j(1.0));
+    ctx.stroke();
+  } else if (ch === 'π') {
+    // Handwritten pi: slightly waved top bar + two slightly slanted legs
+    const topY = baselineY - fontSize * 0.52 + j(1.0);
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.06, topY + fontSize * 0.05 + j(1));
+    ctx.quadraticCurveTo(x + w * 0.5, topY - fontSize * 0.06 + j(1), x + w * 0.94, topY + j(1));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.34, topY + fontSize * 0.02);
+    ctx.quadraticCurveTo(x + w * 0.30 + j(1), baselineY - fontSize * 0.22, x + w * 0.20 + j(1.2), baselineY + j(1));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.68, topY + fontSize * 0.01);
+    ctx.quadraticCurveTo(x + w * 0.64 + j(1), baselineY - fontSize * 0.16, x + w * 0.72 + j(1.2), baselineY - fontSize * 0.01);
+    ctx.lineTo(x + w * 0.86 + j(1), baselineY - fontSize * 0.05);
+    ctx.stroke();
+  } else if (ch === '∞') {
+    // Handwritten figure-eight infinity loop
+    const cy = baselineY - fontSize * 0.28 + j(1.2);
+    const rx = w * 0.22;
+    const ry = fontSize * 0.17;
+    const lx = x + w * 0.27;
+    const rxC = x + w * 0.72;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.50, cy);
+    ctx.bezierCurveTo(lx + rx * 0.4, cy - ry * 1.4, lx - rx * 1.1, cy - ry * 1.2, lx - rx * 1.0, cy + j(1));
+    ctx.bezierCurveTo(lx - rx * 1.0, cy + ry * 1.3, lx + rx * 0.5, cy + ry * 1.3, x + w * 0.50, cy);
+    ctx.bezierCurveTo(rxC - rx * 0.4, cy - ry * 1.3, rxC + rx * 1.1, cy - ry * 1.25, rxC + rx * 1.05, cy + j(1));
+    ctx.bezierCurveTo(rxC + rx * 1.0, cy + ry * 1.25, rxC - rx * 0.5, cy + ry * 1.35, x + w * 0.50 + j(1.5), cy + j(1.2));
+    ctx.stroke();
+  } else if (ch === '∼') {
+    const cy = baselineY - fontSize * 0.28 + j(1.0);
+    const amp = fontSize * 0.09;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.10, cy + amp * 0.5);
+    ctx.bezierCurveTo(x + w * 0.30, cy - amp * 1.6, x + w * 0.44, cy - amp * 1.2, x + w * 0.52, cy);
+    ctx.bezierCurveTo(x + w * 0.62, cy + amp * 1.4, x + w * 0.76, cy + amp * 1.3, x + w * 0.90, cy - amp * 0.5);
+    ctx.stroke();
+  } else if (ch === '…' || ch === '⋯') {
+    const cy = ch === '⋯' ? baselineY - fontSize * 0.28 : baselineY - fontSize * 0.07;
+    const r = Math.max(2.0, fontSize * 0.036);
+    for (let k = 0; k < 3; k++) {
+      const dx = x + w * (0.20 + k * 0.30) + j(1.2);
+      const dy = cy + j(1.3);
+      ctx.beginPath();
+      ctx.arc(dx, dy, r * rng.uniform(0.85, 1.18), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+  return w;
+}
+
+function drawHandBigOp(ctx, sym, x, baselineY, fontSize, rng, jitter, inkAlpha) {
+  const bigSize = fontSize * 1.42;
+  const lw = Math.max(3.2, fontSize * 0.056);
+  const a = Math.max(0.86, Math.min(1.0, inkAlpha * rng.gauss(1.0, 0.025)));
+  const j = (s) => rng.gauss(0, s * jitter);
+
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const topY = baselineY - bigSize * 0.56;
+  const botY = baselineY + bigSize * 0.26;
+  const midY = (topY + botY) / 2;
+
+  if (sym === '∑') {
+    const w = bigSize * 0.64;
+    const xL = x + fontSize * 0.06;
+    const xR = xL + w;
+    // Top bar (with slight hand-drawn serif hook), diagonal inward, diagonal outward, bottom bar
+    ctx.beginPath();
+    ctx.moveTo(xR + j(1.5), topY + bigSize * 0.08 + j(1.2));
+    ctx.lineTo(xR - w * 0.06 + j(1.2), topY + j(1.2));
+    ctx.quadraticCurveTo(xL + w * 0.45, topY + j(1.5), xL + j(1.2), topY + j(1.2));
+    ctx.lineTo(xL + w * 0.54 + j(1.6), midY + j(1.5));
+    ctx.lineTo(xL + j(1.4), botY + j(1.2));
+    ctx.quadraticCurveTo(xL + w * 0.52, botY + j(1.5), xR - w * 0.04 + j(1.4), botY + j(1.2));
+    ctx.lineTo(xR + w * 0.03 + j(1.4), botY - bigSize * 0.09 + j(1.2));
+    ctx.stroke();
+    ctx.restore();
+    return w + fontSize * 0.14;
+  }
+
+  if (sym === '∏') {
+    const w = bigSize * 0.68;
+    const xL = x + fontSize * 0.06;
+    const xR = xL + w;
+    // Slightly overhanging top bar + two slightly slanted vertical legs
+    ctx.beginPath();
+    ctx.moveTo(xL - w * 0.06 + j(1.2), topY + j(1.4));
+    ctx.quadraticCurveTo(xL + w * 0.5, topY - fontSize * 0.03 + j(1.4), xR + w * 0.06 + j(1.2), topY + j(1.4));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(xL + w * 0.20 + j(1.2), topY + fontSize * 0.02);
+    ctx.quadraticCurveTo(xL + w * 0.18 + j(1.5), midY, xL + w * 0.16 + j(1.4), botY + j(1.2));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(xL + w * 0.80 + j(1.2), topY + fontSize * 0.02);
+    ctx.quadraticCurveTo(xL + w * 0.78 + j(1.5), midY, xL + w * 0.76 + j(1.4), botY + j(1.2));
+    ctx.stroke();
+    ctx.restore();
+    return w + fontSize * 0.14;
+  }
+
+  if (sym === '∫') {
+    const w = bigSize * 0.42;
+    const cx = x + fontSize * 0.06 + w * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(cx + w * 0.34 + j(1.2), topY + bigSize * 0.05 + j(1));
+    ctx.quadraticCurveTo(cx + w * 0.14, topY - bigSize * 0.07, cx + w * 0.06, topY + bigSize * 0.12);
+    ctx.bezierCurveTo(cx - w * 0.02, midY - bigSize * 0.1, cx + w * 0.02, midY + bigSize * 0.1, cx - w * 0.08, botY - bigSize * 0.12);
+    ctx.quadraticCurveTo(cx - w * 0.16, botY + bigSize * 0.07, cx - w * 0.34 + j(1.2), botY - bigSize * 0.05 + j(1));
+    ctx.stroke();
+    ctx.restore();
+    return w + fontSize * 0.14;
+  }
+
+  ctx.restore();
+  return null;
+}
+
 // Tokenizer
 function tokenizeLatex(input) {
   const tokens = [];
@@ -233,19 +435,33 @@ export function measureMathNode(ctx, node, fontSize, fontFamily) {
   switch (node.type) {
     case 'text': {
       const val = node.value;
-      ctx.font = `${fontSize.toFixed(1)}px "${fontFamily}", serif`;
-      // Add subtle breathing room around binary operators
-      const isOp = /^[=+\-<>≈≠≤≥±×÷→⇒]$/.test(val);
+      const isOp = /^[=+\-<>≈≠≤≥±×÷→⇒∼]$/.test(val);
       const pad = isOp ? fontSize * 0.16 : 0;
-      const w = ctx.measureText(val).width + pad * 2;
-      return { width: w, ascent: fontSize * 0.72, descent: fontSize * 0.22 };
+      let w = 0;
+      for (const ch of val) {
+        if (HAND_GLYPHS.has(ch)) {
+          w += getHandGlyphWidth(ch, fontSize);
+        } else {
+          const mf = getMeasureFontForChar(ch, fontFamily);
+          const sc = MATH_FONT_SCALE[mf] || 1.0;
+          ctx.font = `${(fontSize * sc).toFixed(1)}px "${mf}", "${fontFamily}", serif`;
+          w += ctx.measureText(ch).width;
+        }
+      }
+      return { width: w + pad * 2, ascent: fontSize * 0.72, descent: fontSize * 0.22 };
     }
 
     case 'bigop': {
-      const bigSize = fontSize * 1.48;
-      ctx.font = `${bigSize.toFixed(1)}px "${fontFamily}", serif`;
-      const w = ctx.measureText(node.value).width + fontSize * 0.12;
-      return { width: w, ascent: bigSize * 0.62, descent: bigSize * 0.34 };
+      const bigSize = fontSize * 1.42;
+      let w;
+      if (node.value === '∑') w = bigSize * 0.64 + fontSize * 0.14;
+      else if (node.value === '∏') w = bigSize * 0.68 + fontSize * 0.14;
+      else if (node.value === '∫') w = bigSize * 0.42 + fontSize * 0.14;
+      else {
+        ctx.font = `${bigSize.toFixed(1)}px "${fontFamily}", serif`;
+        w = ctx.measureText(node.value).width + fontSize * 0.12;
+      }
+      return { width: w, ascent: bigSize * 0.60, descent: bigSize * 0.30 };
     }
 
     case 'row': {
@@ -353,30 +569,59 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
   switch (node.type) {
     case 'text': {
       const val = node.value;
-      const isOp = /^[=+\-<>≈≠≤≥±×÷→⇒]$/.test(val);
+      const isOp = /^[=+\-<>≈≠≤≥±×÷→⇒∼]$/.test(val);
       const pad = isOp ? fontSize * 0.16 : 0;
-      const fsize = fontSize * Math.max(0.9, Math.min(1.1, rng.gauss(1.0, 0.03 * jitter)));
-      ctx.save();
-      ctx.font = `${fsize.toFixed(1)}px "${fontFamily}", serif`;
-      ctx.textBaseline = 'alphabetic';
-      const w = ctx.measureText(val).width;
+      let curX = x + pad;
 
-      const angle = rng.gauss(0.3, 1.5 * jitter) * (Math.PI / 180);
-      const shear = rng.gauss(-0.04, 0.022 * jitter);
-      const dy = rng.gauss(0, 1.8 * jitter);
-      const a = Math.max(0.78, Math.min(1.0, inkAlpha * rng.gauss(1.0, 0.03)));
+      for (const ch of val) {
+        if (HAND_GLYPHS.has(ch)) {
+          curX += drawHandGlyph(ctx, ch, curX, baselineY, fontSize, rng, jitter, inkAlpha);
+          continue;
+        }
+        // Plotter-style multi-font selection for Latin letters, digits, parens & math ops
+        let activeFont = fontFamily;
+        let optical = 1.0;
+        const isLatin = isMathLatinChar(ch);
+        if (isLatin && MATH_HAND_POOL.length > 0) {
+          activeFont = MATH_HAND_POOL[Math.floor(rng.random() * MATH_HAND_POOL.length)];
+          optical = MATH_FONT_SCALE[activeFont] || 1.0;
+        }
 
-      ctx.translate(x + pad + w / 2, baselineY + dy - fsize * 0.3);
-      ctx.rotate(angle);
-      ctx.transform(1, 0, shear, 1, 0, 0);
-      ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
-      ctx.fillText(val, -w / 2, fsize * 0.3);
-      ctx.restore();
-      return w + pad * 2;
+        const isVarLetter = /^[a-zA-Z]$/.test(ch);
+        const fsize = fontSize * optical * Math.max(0.91, Math.min(1.09, rng.gauss(1.0, 0.036 * jitter)));
+        ctx.save();
+        ctx.font = `${fsize.toFixed(1)}px "${activeFont}", "${fontFamily}", serif`;
+        ctx.textBaseline = 'alphabetic';
+        const w = ctx.measureText(ch).width;
+
+        const angle = rng.gauss(0.3, 1.9 * jitter) * (Math.PI / 180);
+        // Math variable letters get natural italic handwriting slant; digits & parens stay upright-ish
+        const shear = isVarLetter
+          ? rng.gauss(-0.12, 0.032 * jitter)
+          : rng.gauss(-0.04, 0.025 * jitter);
+        const dy = rng.gauss(0, 1.8 * jitter);
+        const a = Math.max(0.84, Math.min(1.0, inkAlpha * rng.gauss(1.0, 0.03)));
+
+        ctx.translate(curX + w / 2, baselineY + dy - fsize * 0.3);
+        ctx.rotate(angle);
+        ctx.transform(1, 0, shear, 1, 0, 0);
+        ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+        ctx.fillText(ch, -w / 2, fsize * 0.3);
+        // Subtle 0.5mm gel-pen stroke thickening so formula letters match CJK stroke weight!
+        ctx.lineWidth = Math.max(0.8, fsize * 0.015);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(a * 0.58).toFixed(3)})`;
+        ctx.strokeText(ch, -w / 2, fsize * 0.3);
+        ctx.restore();
+        curX += w;
+      }
+      return (curX - x) + pad;
     }
 
     case 'bigop': {
-      const bigSize = fontSize * 1.48;
+      const drawnW = drawHandBigOp(ctx, node.value, x, baselineY, fontSize, rng, jitter, inkAlpha);
+      if (drawnW !== null) return drawnW;
+
+      const bigSize = fontSize * 1.42;
       ctx.save();
       ctx.font = `${bigSize.toFixed(1)}px "${fontFamily}", serif`;
       ctx.textBaseline = 'alphabetic';

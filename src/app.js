@@ -6,7 +6,8 @@ import {
   extractDiagramInkCanvas,
   solveHomography,
   mapPoint,
-} from './engine.js?v=1.3.3';
+  setMathHandFonts,
+} from './engine.js?v=1.3.4';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -28,12 +29,23 @@ const BUILTIN_FONTS = [
   { id: 'ZhiMangXing', name: '芝麻行书 (Zhi Mang Xing)', tag: '潇洒行书', file: './public/fonts/ZhiMangXing-Regular.ttf', sample: '落霞与孤鹜齐飞，秋水共长天一色', loaded: false },
   { id: 'MaShanZheng', name: '马善政楷书 (Ma Shan Zheng)', tag: '大气笔锋', file: './public/fonts/MaShanZheng-Regular.ttf', sample: '千里之行，始于足下，厚积薄发', loaded: false },
   { id: 'LiuJianMaoCao', name: '流江毛草 (Liu Jian Mao Cao)', tag: '狂放草书', file: './public/fonts/LiuJianMaoCao-Regular.ttf', sample: '飞流直下三千尺，疑是银河落九天', loaded: false },
-  { id: 'Caveat', name: 'Caveat', tag: 'English · Natural', file: './public/fonts/Caveat-Regular.ttf', sample: 'The quick brown fox jumps over 123', loaded: false },
-  { id: 'Kalam', name: 'Kalam', tag: 'English · Ballpoint', file: './public/fonts/Kalam-Regular.ttf', sample: 'Handwritten study notes & Physics lab', loaded: false },
-  { id: 'PatrickHand', name: 'Patrick Hand', tag: 'English · Neat', file: './public/fonts/PatrickHand-Regular.ttf', sample: 'Clean student notebook handwriting', loaded: false },
+  { id: 'Caveat', name: 'Caveat', tag: '公式/英文 · 强推', file: './public/fonts/Caveat-Regular.ttf', sample: 'P(X=k) = λ^k e^(-λ) / k!  123', loaded: false },
+  { id: 'Kalam', name: 'Kalam', tag: '公式/英文 · 圆珠笔', file: './public/fonts/Kalam-Regular.ttf', sample: 'f(x) = ∫ sin(x) dx + C  2026', loaded: false },
+  { id: 'Handlee', name: 'Handlee', tag: '公式/英文 · 中性笔', file: './public/fonts/Handlee-Regular.ttf', sample: 'x₁, x₂, ..., x₆  k = 0, 1, 2', loaded: false },
+  { id: 'PatrickHand', name: 'Patrick Hand', tag: '公式/英文 · 工整笔记', file: './public/fonts/PatrickHand-Regular.ttf', sample: 'Clean student math & notes 123', loaded: false },
+  { id: 'ArchitectsDaughter', name: 'Architects Daughter', tag: '公式/英文 · 理工硬笔', file: './public/fonts/ArchitectsDaughter-Regular.ttf', sample: 'E = mc²  V = IR  f = 1/(2πRC)', loaded: false },
+  { id: 'NothingYouCouldDo', name: 'Nothing You Could Do', tag: '公式/英文 · 自然斜体', file: './public/fonts/NothingYouCouldDo-Regular.ttf', sample: 'lim (x→0) sin(x)/x = 1', loaded: false },
+  { id: 'BadScript', name: 'Bad Script', tag: '公式/英文 · 手写斜体', file: './public/fonts/BadScript-Regular.ttf', sample: 'Natural slanted math handwriting', loaded: false },
+  { id: 'ReenieBeanie', name: 'Reenie Beanie', tag: '公式/英文 · 轻快草写', file: './public/fonts/ReenieBeanie-Regular.ttf', sample: 'Quick ballpoint draft notes 012', loaded: false },
+  { id: 'MarckScript', name: 'Marck Script', tag: '公式/英文 · 流畅手写', file: './public/fonts/MarckScript-Regular.ttf', sample: 'Smooth pen formula strokes', loaded: false },
+  { id: 'Schoolbell', name: 'Schoolbell', tag: '公式/英文 · 课堂手写', file: './public/fonts/Schoolbell-Regular.ttf', sample: 'Classroom notebook 123456', loaded: false },
+  { id: 'GloriaHallelujah', name: 'Gloria Hallelujah', tag: '公式/英文 · 随性手写', file: './public/fonts/GloriaHallelujah-Regular.ttf', sample: 'Casual pen lettering ABC 789', loaded: false },
   { id: 'IndieFlower', name: 'Indie Flower', tag: 'English · Casual', file: './public/fonts/IndieFlower-Regular.ttf', sample: 'Dear friend, writing you a real letter', loaded: false },
   { id: 'HomemadeApple', name: 'Homemade Apple', tag: 'English · Cursive', file: './public/fonts/HomemadeApple-Regular.ttf', sample: 'Yours sincerely, RealInk Studio', loaded: false },
 ];
+
+// Plotter-style multi-font handwriting pool auto-preloaded in background (~310KB total) for ultra-real math formulas!
+const MATH_HAND_PRELOAD_IDS = ['Kalam', 'Caveat', 'Handlee', 'PatrickHand', 'ArchitectsDaughter', 'NothingYouCouldDo'];
 
 const BUILTIN_TEMPLATES = [
   {
@@ -1099,6 +1111,23 @@ async function init() {
   await ensureFontLoaded(state.fonts[0]);
   renderFontList();
   await selectTemplate('generic-letter');
+
+  // Silently preload the lightweight 6-font Plotter Math Handwriting Pool (~310KB total)
+  // so formulas immediately render with authentic multi-font handwritten letters & digits!
+  Promise.all(
+    MATH_HAND_PRELOAD_IDS.map((id) => {
+      const f = state.fonts.find((x) => x.id === id);
+      return f ? ensureFontLoaded(f).then((ok) => (ok ? id : null)) : Promise.resolve(null);
+    })
+  ).then((ids) => {
+    const loaded = ids.filter(Boolean);
+    if (loaded.length > 0) {
+      setMathHandFonts(loaded);
+      renderFontList();
+      relayout();
+      scheduleRender(20);
+    }
+  });
 }
 
 init();
