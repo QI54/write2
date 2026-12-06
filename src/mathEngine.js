@@ -133,7 +133,7 @@ export function parseLatex(input) {
         const body = parseGroupOrAtom();
         return { type: cmd, body };
       }
-      if (cmd === 'text' || cmd === 'mathrm' || cmd === 'mathbf' || cmd === 'mathit') {
+      if (cmd === 'text' || cmd === 'mathrm' || cmd === 'mathbf' || cmd === 'mathit' || cmd === 'boldsymbol' || cmd === 'bm' || cmd === 'mathbb' || cmd === 'mathcal' || cmd === 'operatorname') {
         return parseGroupOrAtom();
       }
       if (cmd === 'left') {

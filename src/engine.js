@@ -123,46 +123,76 @@ function parseParagraphSegments(para) {
 /**
  * Normalize text pasted directly from Doubao, ChatGPT, DeepSeek, or DaxueSouti (大学搜题酱):
  * - Converts \(...\) -> $...$ and \[...\] -> $$...$$
+ * - Unwraps \begin{aligned}...\end{aligned} cleanly (collapsing inner newlines!)
+ * - Auto-detects BARE LaTeX (Doubao mobile copies formulas WITHOUT $ or \[ delimiters!)
  * - Strips Markdown headings (###), bold (**), inline code (`), horizontal rules (---)
- * - Unwraps \begin{aligned}...\end{aligned} into clean display math lines
  */
 export function normalizeAiAnswerText(raw) {
   let s = (raw || '').replace(/\r\n/g, '\n');
 
-  // Unwrap aligned / cases multiline blocks inside \[ ... \] or $$ ... $$
-  s = s.replace(/\\begin\{aligned\}([\s\S]*?)\\end\{aligned\}/g, (_, body) => {
+  // 1. Unwrap aligned / gathered / cases multiline blocks cleanly (collapse inner \n so $$ stays single-line!)
+  s = s.replace(/\\begin\{(?:aligned|align\*?|gathered|gather\*?)\}([\s\S]*?)\\end\{(?:aligned|align\*?|gathered|gather\*?)\}/g, (_, body) => {
     return body
       .split('\\\\')
-      .map((line) => line.replace(/&/g, '').trim())
+      .map((line) => line.replace(/[\r\n]+/g, ' ').replace(/&/g, ' ').replace(/\\displaystyle\s*/g, '').replace(/\s+/g, ' ').trim())
       .filter(Boolean)
       .map((line) => `\n$$${line}$$\n`)
       .join('');
   });
 
-  // Convert \[ ... \] (possibly multiline) to single-line $$ ... $$
+  // 2. Convert \[ ... \] to single-line $$ ... $$
   s = s.replace(/\\\[([\s\S]*?)\\\]/g, (_, inner) => {
     const clean = inner.replace(/\n+/g, ' ').replace(/\\displaystyle\s*/g, '').trim();
     return clean ? `\n$$${clean}$$\n` : '';
   });
 
-  // Convert \( ... \) to inline $ ... $
+  // 3. Convert \( ... \) to inline $ ... $
   s = s.replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => {
     const clean = inner.replace(/\n+/g, ' ').replace(/\\displaystyle\s*/g, '').trim();
     return clean ? `$${clean}$` : '';
   });
 
-  // Clean common Markdown artifacts from AI answers
+  // 4. Clean common Markdown artifacts from AI answers
   s = s
-    .replace(/^#{1,6}\s+/gm, '') // ### headings
-    .replace(/^\s*[-*_]{3,}\s*$/gm, '') // --- dividers
-    .replace(/\*\*(.+?)\*\*/g, '$1') // **bold**
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*_]{3,}\s*$/gm, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/__(.+?)__/g, '$1')
-    .replace(/`([^`]+)`/g, '$1') // `code`
-    .replace(/^\s*[-*•]\s+/gm, '· ') // bullet lists
-    .replace(/\\displaystyle\s*/g, '')
-    .replace(/\n{3,}/g, '\n\n');
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*[-*•]\s+/gm, '· ')
+    .replace(/\\displaystyle\s*/g, '');
 
-  return s;
+  // 5. Auto-wrap BARE LaTeX copied from Doubao mobile (which strips $ and \[ delimiters!)
+  const lines = s.split('\n').map((rawLine) => {
+    const line = rawLine.trim();
+    if (!line || line.includes('$') || line.startsWith('[img:')) return rawLine;
+
+    const hasCJK = /[\u4e00-\u9fff]/.test(line);
+    const hasLatexCmd = /\\[a-zA-Z]+/.test(line);
+    const hasMathScript = /[a-zA-Z0-9)\]}][_^][a-zA-Z0-9{\\-]/.test(line);
+
+    if (!hasLatexCmd && !hasMathScript) return rawLine;
+
+    // Case A: Pure math line (no Chinese characters) -> wrap whole line as display math $$...$$
+    if (!hasCJK) {
+      return `$$${line}$$`;
+    }
+
+    // Case B: Mixed Chinese + bare inline LaTeX (e.g. "若 X\sim P(\lambda)，则" or "样本 x_1,x_2,\dots,x_6 独立同分布")
+    // Split on CJK characters and CJK punctuation so each non-CJK math span is evaluated cleanly
+    return line.replace(/([^\u4e00-\u9fff，。；：！？（）【】《》“”‘’、]+)/g, (seg) => {
+      const trimmed = seg.trim();
+      if (!trimmed) return seg;
+      if (/\\[a-zA-Z]+/.test(trimmed) || /[_^]/.test(trimmed)) {
+        const lead = seg.match(/^\s*/)[0];
+        const trail = seg.match(/\s*$/)[0];
+        return `${lead}$${trimmed}$${trail}`;
+      }
+      return seg;
+    });
+  });
+
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
 /**
@@ -190,7 +220,16 @@ export function layoutDocument(rawText, opts, diagrams = {}) {
   const rows = [];
   let startIdx = 0;
 
-  if (opts.hasTitle && paras.length >= 1 && !paras[0].startsWith('$$') && !paras[0].startsWith('[img:')) {
+  if (
+    opts.hasTitle &&
+    paras.length >= 1 &&
+    !paras[0].startsWith('$$') &&
+    !paras[0].startsWith('[img:') &&
+    !paras[0].includes('$') &&
+    !paras[0].endsWith('：') &&
+    !paras[0].endsWith(':') &&
+    paras[0].length <= 28
+  ) {
     rows.push({ type: 'title', text: paras[0] });
     startIdx = 1;
     if (
