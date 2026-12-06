@@ -7,7 +7,7 @@ import {
   solveHomography,
   mapPoint,
   setMathHandFonts,
-} from './engine.js?v=1.3.5';
+} from './engine.js?v=1.3.6';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -104,23 +104,22 @@ const BUILTIN_TEMPLATES = [
   },
 ];
 
-const SAMPLE_ENG = `自动控制原理与电路分析作业
-——频域稳定裕度与 RC 低通滤波计算
+const SAMPLE_ENG = `工科高数、线代与电路物理综合练习
 
-一、对数相频特性与稳定裕度求解：
-已知系统开环传递函数对应的对数相频曲线方程为：
-$$\\varphi(\\omega) = -90^\\circ + \\arctan(0.2\\omega) - \\arctan(\\omega) - \\arctan(0.05\\omega)$$
-当 $\\omega \\to 0^+$ 时 $\\varphi(0^+) = -90^\\circ$，当 $\\omega \\to \\infty$ 时 $\\varphi(\\infty) = -180^\\circ$。
+一、高数极限、定积分与分段函数：
+由洛必达法则及分部积分得：
+$$\\lim_{x \\to 0} \\frac{\\sin x - x}{x^3} = -\\frac{1}{6}, \\quad \\int_0^{\\pi} x\\sin x\\,dx = \\pi$$
+已知分段函数在 $x=0$ 处连续，其表达式为：
+$$f(x) = \\begin{cases} \\dfrac{\\sin 2x}{x}, & x > 0 \\\\ 2 + a x^2, & x \\le 0 \\end{cases}$$
 
-二、相角裕度 $\\gamma$ 计算：
-由幅频穿越条件 $0 = 6.02 - 20\\lg\\left(\\frac{\\omega_c}{5}\\right)$，解得剪切频率 $\\omega_c \\approx 10\\text{ rad/s}$。
-将 $\\omega_c = 10$ 代入相频表达式可得：
-$$\\varphi(10) = -90^\\circ + \\arctan 2 - \\arctan 10 - \\arctan 0.5 \\approx -137.42^\\circ$$
-故相角裕度 $\\underline{\\gamma = 180^\\circ + \\varphi(\\omega_c) \\approx 42.6^\\circ}$，幅值裕度 $\\underline{h = \\infty\\text{ dB}}$，系统稳定。
+二、线性代数矩阵与行列式计算：
+设矩阵 $A$ 与其行列式满足：
+$$A = \\begin{pmatrix} 2 & -1 & 0 \\\\ 1 & 3 & 2 \\\\ 0 & -1 & 1 \\end{pmatrix}, \\quad \\begin{vmatrix} 2 & -1 \\\\ 1 & 3 \\end{vmatrix} = 7$$
 
-三、一阶 RC 低通滤波器截止频率与传递函数：
-取 $R = 1\\text{ k}\\Omega$，$C = 100\\text{ nF}$，其幅频增益与截止频率为：
-$$|H(j\\omega)| = \\frac{1}{\\sqrt{1 + (\\omega RC)^2}}, \\quad f_c = \\frac{1}{2\\pi RC} \\approx 1.59\\text{ kHz}$$`;
+三、大学物理与电路分析（麦克斯韦与相量法）：
+由安培环路定理与波动方程得 $\\vec{F} = m\\ddot{\\vec{r}}$：
+$$\\oint_L \\vec{B}\\cdot d\\vec{l} = \\mu_0 I, \\quad \\frac{\\partial^2 u}{\\partial t^2} = a^2 \\nabla^2 u$$
+取 $Z = 10\\angle 30^\\circ\\,\\Omega$，最终解得稳态响应为 $\\boxed{I = 2.2\\angle -30^\\circ\\text{ A}}$。`;
 
 const SAMPLE_CN = `走好我们这一代人的长征路
 ——纪念红军长征胜利90周年学习心得

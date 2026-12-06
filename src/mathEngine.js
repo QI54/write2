@@ -98,18 +98,24 @@ function getMeasureFontForChar(ch, fallbackFamily) {
   return fallbackFamily;
 }
 
-const HAND_GLYPHS = new Set(['λ', 'π', '∞', '∼', '…', '⋯', 'α', 'β', 'γ', 'θ', 'ω', 'φ', 'μ', 'σ', 'Δ', '→', '≈', '≤', '≥', '≠', '±', '×']);
+const HAND_GLYPHS = new Set([
+  'λ', 'π', '∞', '∼', '…', '⋯', 'α', 'β', 'γ', 'θ', 'ω', 'φ', 'μ', 'σ', 'Δ',
+  '→', '≈', '≤', '≥', '≠', '±', '×',
+  '∂', '∇', 'Ω', '∠', '°', '⊥', '∥', '∝',
+]);
 
 function getHandGlyphWidth(ch, fontSize) {
   if (ch === 'λ') return fontSize * 0.56;
   if (ch === 'π') return fontSize * 0.62;
-  if (ch === '∞') return fontSize * 0.82;
+  if (ch === '∞' || ch === '∝') return fontSize * 0.80;
   if (ch === '∼' || ch === '≈') return fontSize * 0.66;
   if (ch === '…' || ch === '⋯') return fontSize * 0.78;
   if (ch === '→') return fontSize * 0.84;
-  if (ch === 'ω' || ch === 'Δ') return fontSize * 0.68;
-  if (ch === 'α' || ch === 'β' || ch === 'γ' || ch === 'θ' || ch === 'φ' || ch === 'μ' || ch === 'σ') return fontSize * 0.58;
-  if (ch === '≤' || ch === '≥' || ch === '≠' || ch === '±' || ch === '×') return fontSize * 0.62;
+  if (ch === 'ω' || ch === 'Δ' || ch === '∇' || ch === 'Ω') return fontSize * 0.68;
+  if (ch === '°') return fontSize * 0.36;
+  if (ch === '∥') return fontSize * 0.44;
+  if (ch === 'α' || ch === 'β' || ch === 'γ' || ch === 'θ' || ch === 'φ' || ch === 'μ' || ch === 'σ' || ch === '∂') return fontSize * 0.58;
+  if (ch === '≤' || ch === '≥' || ch === '≠' || ch === '±' || ch === '×' || ch === '∠' || ch === '⊥') return fontSize * 0.62;
   return fontSize * 0.6;
 }
 
@@ -326,6 +332,62 @@ function drawHandGlyph(ctx, ch, x, baselineY, fontSize, rng, jitter, inkAlpha) {
     ctx.moveTo(x + w * 0.5 - r, cy - r); ctx.lineTo(x + w * 0.5 + r, cy + r);
     ctx.moveTo(x + w * 0.5 + r, cy - r); ctx.lineTo(x + w * 0.5 - r, cy + r);
     ctx.stroke();
+  } else if (ch === '∂') {
+    // Handwritten partial derivative
+    const cx = x + w * 0.48;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.24, baselineY - fontSize * 0.56 + j(1));
+    ctx.bezierCurveTo(x + w * 0.46, baselineY - fontSize * 0.72, x + w * 0.86, baselineY - fontSize * 0.58, x + w * 0.80, baselineY - fontSize * 0.22);
+    ctx.bezierCurveTo(x + w * 0.74, baselineY + fontSize * 0.06, x + w * 0.16, baselineY + fontSize * 0.06, x + w * 0.16, baselineY - fontSize * 0.18);
+    ctx.bezierCurveTo(x + w * 0.16, baselineY - fontSize * 0.38, x + w * 0.64, baselineY - fontSize * 0.38, x + w * 0.78, baselineY - fontSize * 0.22);
+    ctx.stroke();
+  } else if (ch === '∇') {
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.10 + j(1), baselineY - fontSize * 0.64 + j(1));
+    ctx.lineTo(x + w * 0.90 + j(1), baselineY - fontSize * 0.65 + j(1));
+    ctx.lineTo(x + w * 0.50 + j(1), baselineY - fontSize * 0.02 + j(1));
+    ctx.closePath();
+    ctx.stroke();
+  } else if (ch === 'Ω') {
+    // Handwritten Ohm horseshoe
+    const cy = baselineY - fontSize * 0.34;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.10, baselineY - fontSize * 0.02 + j(1));
+    ctx.lineTo(x + w * 0.34, baselineY - fontSize * 0.03 + j(1));
+    ctx.bezierCurveTo(x + w * 0.06, cy + fontSize * 0.06, x + w * 0.12, baselineY - fontSize * 0.66, x + w * 0.50, baselineY - fontSize * 0.66);
+    ctx.bezierCurveTo(x + w * 0.88, baselineY - fontSize * 0.66, x + w * 0.94, cy + fontSize * 0.06, x + w * 0.66, baselineY - fontSize * 0.03 + j(1));
+    ctx.lineTo(x + w * 0.90, baselineY - fontSize * 0.02 + j(1));
+    ctx.stroke();
+  } else if (ch === '∠') {
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.80, baselineY - fontSize * 0.56 + j(1));
+    ctx.lineTo(x + w * 0.14, baselineY - fontSize * 0.04 + j(1));
+    ctx.lineTo(x + w * 0.88, baselineY - fontSize * 0.04 + j(1));
+    ctx.stroke();
+  } else if (ch === '°') {
+    ctx.beginPath();
+    ctx.arc(x + w * 0.5, baselineY - fontSize * 0.56 + j(0.8), fontSize * 0.085, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (ch === '⊥') {
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.50 + j(1), baselineY - fontSize * 0.62);
+    ctx.lineTo(x + w * 0.49 + j(1), baselineY - fontSize * 0.04);
+    ctx.moveTo(x + w * 0.12, baselineY - fontSize * 0.04 + j(1));
+    ctx.lineTo(x + w * 0.88, baselineY - fontSize * 0.05 + j(1));
+    ctx.stroke();
+  } else if (ch === '∥') {
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.34, baselineY - fontSize * 0.64); ctx.lineTo(x + w * 0.24, baselineY + fontSize * 0.02);
+    ctx.moveTo(x + w * 0.72, baselineY - fontSize * 0.64); ctx.lineTo(x + w * 0.62, baselineY + fontSize * 0.02);
+    ctx.stroke();
+  } else if (ch === '∝') {
+    const cy = baselineY - fontSize * 0.28;
+    const ry = fontSize * 0.17;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.88, cy - ry * 0.9);
+    ctx.bezierCurveTo(x + w * 0.44, cy + ry * 1.4, x + w * 0.06, cy + ry * 1.3, x + w * 0.10, cy);
+    ctx.bezierCurveTo(x + w * 0.10, cy - ry * 1.3, x + w * 0.44, cy - ry * 1.3, x + w * 0.88, cy + ry * 0.9);
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -387,15 +449,29 @@ function drawHandBigOp(ctx, sym, x, baselineY, fontSize, rng, jitter, inkAlpha) 
     return w + fontSize * 0.14;
   }
 
-  if (sym === '∫') {
+  if (sym === '∫' || sym === '∮' || sym === '∬') {
+    const drawSingleInt = (cx, w) => {
+      ctx.beginPath();
+      ctx.moveTo(cx + w * 0.34 + j(1.2), topY + bigSize * 0.05 + j(1));
+      ctx.quadraticCurveTo(cx + w * 0.14, topY - bigSize * 0.07, cx + w * 0.06, topY + bigSize * 0.12);
+      ctx.bezierCurveTo(cx - w * 0.02, midY - bigSize * 0.1, cx + w * 0.02, midY + bigSize * 0.1, cx - w * 0.08, botY - bigSize * 0.12);
+      ctx.quadraticCurveTo(cx - w * 0.16, botY + bigSize * 0.07, cx - w * 0.34 + j(1.2), botY - bigSize * 0.05 + j(1));
+      ctx.stroke();
+    };
     const w = bigSize * 0.42;
+    if (sym === '∬') {
+      drawSingleInt(x + fontSize * 0.06 + w * 0.42, w);
+      drawSingleInt(x + fontSize * 0.06 + w * 1.10, w);
+      ctx.restore();
+      return w * 1.65 + fontSize * 0.14;
+    }
     const cx = x + fontSize * 0.06 + w * 0.5;
-    ctx.beginPath();
-    ctx.moveTo(cx + w * 0.34 + j(1.2), topY + bigSize * 0.05 + j(1));
-    ctx.quadraticCurveTo(cx + w * 0.14, topY - bigSize * 0.07, cx + w * 0.06, topY + bigSize * 0.12);
-    ctx.bezierCurveTo(cx - w * 0.02, midY - bigSize * 0.1, cx + w * 0.02, midY + bigSize * 0.1, cx - w * 0.08, botY - bigSize * 0.12);
-    ctx.quadraticCurveTo(cx - w * 0.16, botY + bigSize * 0.07, cx - w * 0.34 + j(1.2), botY - bigSize * 0.05 + j(1));
-    ctx.stroke();
+    drawSingleInt(cx, w);
+    if (sym === '∮') {
+      ctx.beginPath();
+      ctx.ellipse(cx + j(1), midY + j(1), bigSize * 0.14, bigSize * 0.12, -0.15, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
     return w + fontSize * 0.14;
   }
@@ -495,18 +571,62 @@ export function parseLatex(input) {
         const body = parseGroupOrAtom();
         return { type: 'sqrt', root, body };
       }
+      if (cmd === 'begin') {
+        const envNode = parseGroupOrAtom();
+        const envName = (envNode.items ? envNode.items.map((x) => x.value || '').join('') : envNode.value || '').trim();
+        const matRows = [];
+        let curRow = [];
+        let curCell = [];
+        while (peek()) {
+          const t = peek();
+          if (t.type === 'cmd' && t.value === 'end') {
+            next();
+            parseGroupOrAtom(); // consume {envName}
+            break;
+          }
+          if (t.type === 'char' && t.value === '&') {
+            next();
+            curRow.push({ type: 'row', items: curCell });
+            curCell = [];
+            continue;
+          }
+          if (t.type === 'cmd' && t.value === '\\') {
+            next();
+            curRow.push({ type: 'row', items: curCell });
+            matRows.push(curRow);
+            curRow = [];
+            curCell = [];
+            continue;
+          }
+          curCell.push(parseTerm());
+        }
+        if (curCell.length > 0 || curRow.length > 0) {
+          curRow.push({ type: 'row', items: curCell });
+          matRows.push(curRow);
+        }
+        return { type: 'matrix', kind: envName, rows: matRows };
+      }
       if (cmd === 'underline' || cmd === 'overline' || cmd === 'bar') {
         const body = parseGroupOrAtom();
         return { type: cmd === 'bar' ? 'overline' : cmd, body };
       }
-      if (cmd === 'vec' || cmd === 'overrightarrow' || cmd === 'hat' || cmd === 'tilde' || cmd === 'dot') {
-        const body = parseGroupOrAtom();
-        // Render cleanly as overline-style accent or inline symbol without leaking command name
-        return { type: 'overline', body };
+      if (cmd === 'vec' || cmd === 'overrightarrow') {
+        return { type: 'accent', accent: 'vec', body: parseGroupOrAtom() };
+      }
+      if (cmd === 'hat' || cmd === 'widehat') {
+        return { type: 'accent', accent: 'hat', body: parseGroupOrAtom() };
+      }
+      if (cmd === 'tilde' || cmd === 'widetilde') {
+        return { type: 'accent', accent: 'tilde', body: parseGroupOrAtom() };
+      }
+      if (cmd === 'dot' || cmd === 'ddot') {
+        return { type: 'accent', accent: cmd, body: parseGroupOrAtom() };
       }
       if (cmd === 'boxed') {
-        const body = parseGroupOrAtom();
-        return { type: 'underline', body };
+        return { type: 'boxed', body: parseGroupOrAtom() };
+      }
+      if (cmd === 'lim' || cmd === 'max' || cmd === 'min' || cmd === 'sup' || cmd === 'inf') {
+        return { type: 'limop', value: cmd };
       }
       if (cmd === 'text' || cmd === 'mathrm' || cmd === 'mathbf' || cmd === 'mathit' || cmd === 'boldsymbol' || cmd === 'bm' || cmd === 'mathbb' || cmd === 'mathcal' || cmd === 'operatorname' || cmd === 'ce' || cmd === 'textbf' || cmd === 'textit') {
         return parseGroupOrAtom();
@@ -602,12 +722,20 @@ export function measureMathNode(ctx, node, fontSize, fontFamily) {
       let w;
       if (node.value === '∑') w = bigSize * 0.64 + fontSize * 0.14;
       else if (node.value === '∏') w = bigSize * 0.68 + fontSize * 0.14;
-      else if (node.value === '∫') w = bigSize * 0.42 + fontSize * 0.14;
+      else if (node.value === '∫' || node.value === '∮') w = bigSize * 0.42 + fontSize * 0.14;
+      else if (node.value === '∬') w = bigSize * 0.42 * 1.65 + fontSize * 0.14;
       else {
         ctx.font = `${bigSize.toFixed(1)}px "${fontFamily}", serif`;
         w = ctx.measureText(node.value).width + fontSize * 0.12;
       }
       return { width: w, ascent: bigSize * 0.60, descent: bigSize * 0.30 };
+    }
+
+    case 'limop': {
+      const mf = getMeasureFontForChar('l', fontFamily);
+      const sc = MATH_FONT_SCALE[mf] || 1.0;
+      ctx.font = `${(fontSize * sc).toFixed(1)}px "${mf}", "${fontFamily}", serif`;
+      return { width: ctx.measureText(node.value).width + fontSize * 0.1, ascent: fontSize * 0.68, descent: fontSize * 0.18 };
     }
 
     case 'row': {
@@ -625,7 +753,7 @@ export function measureMathNode(ctx, node, fontSize, fontFamily) {
 
     case 'script': {
       const b = measureMathNode(ctx, node.base, fontSize, fontFamily);
-      const isStackedBigOp = node.base && node.base.type === 'bigop' && (node.base.value === '∑' || node.base.value === '∏');
+      const isStackedBigOp = node.base && ((node.base.type === 'bigop' && (node.base.value === '∑' || node.base.value === '∏')) || node.base.type === 'limop');
       if (isStackedBigOp) {
         const limSize = fontSize * 0.54;
         const supM = node.sup ? measureMathNode(ctx, node.sup, limSize, fontFamily) : null;
@@ -694,6 +822,55 @@ export function measureMathNode(ctx, node, fontSize, fontFamily) {
         width: bodyM.width,
         ascent: bodyM.ascent + (node.type === 'overline' ? fontSize * 0.14 : 0),
         descent: bodyM.descent + (node.type === 'underline' ? fontSize * 0.22 : 0),
+      };
+    }
+
+    case 'accent': {
+      const bodyM = measureMathNode(ctx, node.body, fontSize, fontFamily);
+      return {
+        width: Math.max(bodyM.width, fontSize * 0.42),
+        ascent: bodyM.ascent + fontSize * 0.28,
+        descent: bodyM.descent,
+      };
+    }
+
+    case 'boxed': {
+      const bodyM = measureMathNode(ctx, node.body, fontSize, fontFamily);
+      const pad = fontSize * 0.18;
+      return {
+        width: bodyM.width + pad * 2,
+        ascent: bodyM.ascent + pad,
+        descent: bodyM.descent + pad,
+      };
+    }
+
+    case 'matrix': {
+      const isCases = node.kind === 'cases';
+      const cellSize = fontSize * (node.rows.length >= 3 ? 0.78 : 0.86);
+      const colGap = isCases ? fontSize * 0.45 : fontSize * 0.36;
+      const rowGap = fontSize * 0.18;
+      const numCols = Math.max(1, ...node.rows.map((r) => r.length));
+      const colW = new Array(numCols).fill(0);
+      const rowH = [];
+      for (const row of node.rows) {
+        let maxA = cellSize * 0.65;
+        let maxD = cellSize * 0.22;
+        row.forEach((cell, cIdx) => {
+          const m = measureMathNode(ctx, cell, cellSize, fontFamily);
+          if (m.width > colW[cIdx]) colW[cIdx] = m.width;
+          if (m.ascent > maxA) maxA = m.ascent;
+          if (m.descent > maxD) maxD = m.descent;
+        });
+        rowH.push({ ascent: maxA, descent: maxD, h: maxA + maxD });
+      }
+      const innerW = colW.reduce((a, b) => a + b, 0) + colGap * (numCols - 1);
+      const totalH = rowH.reduce((a, r) => a + r.h, 0) + rowGap * Math.max(0, rowH.length - 1);
+      const delimW = isCases ? fontSize * 0.46 : (node.kind === 'matrix' ? fontSize * 0.16 : fontSize * 0.76);
+      const axis = fontSize * 0.28;
+      return {
+        width: innerW + delimW,
+        ascent: totalH / 2 + axis,
+        descent: Math.max(fontSize * 0.2, totalH / 2 - axis),
       };
     }
 
@@ -793,6 +970,10 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
       return w + fontSize * 0.12;
     }
 
+    case 'limop': {
+      return drawMathNode(ctx, { type: 'text', value: node.value }, x + fontSize * 0.05, baselineY, fontSize, fontFamily, rng, jitter, inkAlpha) + fontSize * 0.05;
+    }
+
     case 'row': {
       let curX = x;
       for (const item of node.items) {
@@ -804,7 +985,7 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
 
     case 'script': {
       const bM = measureMathNode(ctx, node.base, fontSize, fontFamily);
-      const isStackedBigOp = node.base && node.base.type === 'bigop' && (node.base.value === '∑' || node.base.value === '∏');
+      const isStackedBigOp = node.base && ((node.base.type === 'bigop' && (node.base.value === '∑' || node.base.value === '∏')) || node.base.type === 'limop');
       if (isStackedBigOp) {
         const limSize = fontSize * 0.54;
         const supM = node.sup ? measureMathNode(ctx, node.sup, limSize, fontFamily) : null;
@@ -990,6 +1171,190 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
         inkAlpha * 0.92
       );
       return w;
+    }
+
+    case 'accent': {
+      const bodyM = measureMathNode(ctx, node.body, fontSize, fontFamily);
+      const w = Math.max(bodyM.width, fontSize * 0.42);
+      drawMathNode(ctx, node.body, x + (w - bodyM.width) / 2, baselineY, fontSize, fontFamily, rng, jitter, inkAlpha);
+      const topY = baselineY - bodyM.ascent - fontSize * 0.12;
+      const lw = Math.max(2.6, fontSize * 0.044);
+      const j = (s) => rng.gauss(0, s * jitter);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(inkAlpha * 0.94).toFixed(3)})`;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(inkAlpha * 0.94).toFixed(3)})`;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (node.accent === 'vec') {
+        const x1 = x + w * 0.06;
+        const x2 = x + w * 0.96;
+        ctx.beginPath();
+        ctx.moveTo(x1, topY + j(1));
+        ctx.quadraticCurveTo((x1 + x2) / 2, topY - fontSize * 0.02 + j(1), x2, topY - fontSize * 0.01 + j(1));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2 - fontSize * 0.15, topY - fontSize * 0.09);
+        ctx.lineTo(x2, topY - fontSize * 0.01);
+        ctx.lineTo(x2 - fontSize * 0.14, topY + fontSize * 0.07);
+        ctx.stroke();
+      } else if (node.accent === 'hat') {
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.14, topY + fontSize * 0.04 + j(1));
+        ctx.lineTo(x + w * 0.50 + j(1), topY - fontSize * 0.12 + j(1));
+        ctx.lineTo(x + w * 0.86, topY + fontSize * 0.04 + j(1));
+        ctx.stroke();
+      } else if (node.accent === 'tilde') {
+        const amp = fontSize * 0.06;
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.10, topY + amp * 0.4);
+        ctx.bezierCurveTo(x + w * 0.34, topY - amp * 1.6, x + w * 0.66, topY + amp * 1.6, x + w * 0.90, topY - amp * 0.4);
+        ctx.stroke();
+      } else if (node.accent === 'dot' || node.accent === 'ddot') {
+        const r = Math.max(2.2, fontSize * 0.042);
+        if (node.accent === 'dot') {
+          ctx.beginPath();
+          ctx.arc(x + w * 0.52 + j(1), topY - fontSize * 0.02 + j(1), r, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(x + w * 0.34 + j(1), topY - fontSize * 0.02 + j(1), r, 0, Math.PI * 2);
+          ctx.arc(x + w * 0.68 + j(1), topY - fontSize * 0.02 + j(1), r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      return w;
+    }
+
+    case 'boxed': {
+      const bodyM = measureMathNode(ctx, node.body, fontSize, fontFamily);
+      const pad = fontSize * 0.18;
+      drawMathNode(ctx, node.body, x + pad, baselineY, fontSize, fontFamily, rng, jitter, inkAlpha);
+      const x1 = x + pad * 0.25;
+      const x2 = x + bodyM.width + pad * 1.75;
+      const y1 = baselineY - bodyM.ascent - pad * 0.7;
+      const y2 = baselineY + bodyM.descent + pad * 0.7;
+      const lw = Math.max(2.8, fontSize * 0.042);
+      drawHandLine(ctx, x1, y1, x2, y1, lw, rng, inkAlpha * 0.90);
+      drawHandLine(ctx, x2, y1, x2, y2, lw, rng, inkAlpha * 0.90);
+      drawHandLine(ctx, x2, y2, x1, y2, lw, rng, inkAlpha * 0.90);
+      drawHandLine(ctx, x1, y2, x1, y1, lw, rng, inkAlpha * 0.90);
+      return bodyM.width + pad * 2;
+    }
+
+    case 'matrix': {
+      const isCases = node.kind === 'cases';
+      const cellSize = fontSize * (node.rows.length >= 3 ? 0.78 : 0.86);
+      const colGap = isCases ? fontSize * 0.45 : fontSize * 0.36;
+      const rowGap = fontSize * 0.18;
+      const numCols = Math.max(1, ...node.rows.map((r) => r.length));
+      const colW = new Array(numCols).fill(0);
+      const cellBox = [];
+      const rowMeta = [];
+
+      for (const row of node.rows) {
+        let maxA = cellSize * 0.65;
+        let maxD = cellSize * 0.22;
+        const boxes = row.map((cell, cIdx) => {
+          const m = measureMathNode(ctx, cell, cellSize, fontFamily);
+          if (m.width > colW[cIdx]) colW[cIdx] = m.width;
+          if (m.ascent > maxA) maxA = m.ascent;
+          if (m.descent > maxD) maxD = m.descent;
+          return m;
+        });
+        cellBox.push(boxes);
+        rowMeta.push({ ascent: maxA, descent: maxD, h: maxA + maxD });
+      }
+
+      const innerW = colW.reduce((a, b) => a + b, 0) + colGap * (numCols - 1);
+      const totalH = rowMeta.reduce((a, r) => a + r.h, 0) + rowGap * Math.max(0, rowMeta.length - 1);
+      const axisY = baselineY - fontSize * 0.28;
+      const topY = axisY - totalH / 2;
+      const botY = axisY + totalH / 2;
+
+      const leftDelimW = isCases ? fontSize * 0.42 : (node.kind === 'matrix' ? fontSize * 0.08 : fontSize * 0.38);
+      const rightDelimW = isCases ? fontSize * 0.04 : (node.kind === 'matrix' ? fontSize * 0.08 : fontSize * 0.38);
+      const lw = Math.max(2.8, fontSize * 0.048);
+      const j = (s) => rng.gauss(0, s * jitter);
+
+      // Draw hand-drawn matrix brackets / determinant bars / piecewise left brace
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(inkAlpha * 0.95).toFixed(3)})`;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const lx = x + fontSize * 0.04;
+      const rx = x + leftDelimW + innerW + fontSize * 0.04;
+
+      if (isCases || node.kind === 'Bmatrix') {
+        // Hand-drawn left curly brace {
+        const bx = lx + leftDelimW * 0.68;
+        const tipX = lx + leftDelimW * 0.14;
+        ctx.beginPath();
+        ctx.moveTo(bx + j(1.2), topY + j(1.2));
+        ctx.bezierCurveTo(bx - leftDelimW * 0.45, topY + totalH * 0.04, bx - leftDelimW * 0.15, axisY - totalH * 0.08, tipX + j(1.2), axisY + j(1.2));
+        ctx.bezierCurveTo(bx - leftDelimW * 0.15, axisY + totalH * 0.08, bx - leftDelimW * 0.45, botY - totalH * 0.04, bx + j(1.2), botY + j(1.2));
+        ctx.stroke();
+        if (node.kind === 'Bmatrix') {
+          const rbx = rx + rightDelimW * 0.22;
+          const rtipX = rx + rightDelimW * 0.78;
+          ctx.beginPath();
+          ctx.moveTo(rbx + j(1.2), topY + j(1.2));
+          ctx.bezierCurveTo(rbx + rightDelimW * 0.45, topY + totalH * 0.04, rbx + rightDelimW * 0.15, axisY - totalH * 0.08, rtipX + j(1.2), axisY + j(1.2));
+          ctx.bezierCurveTo(rbx + rightDelimW * 0.15, axisY + totalH * 0.08, rbx + rightDelimW * 0.45, botY - totalH * 0.04, rbx + j(1.2), botY + j(1.2));
+          ctx.stroke();
+        }
+      } else if (node.kind === 'pmatrix') {
+        ctx.beginPath();
+        ctx.moveTo(lx + leftDelimW * 0.78 + j(1.2), topY + j(1));
+        ctx.quadraticCurveTo(lx + leftDelimW * 0.08 + j(1.5), axisY, lx + leftDelimW * 0.78 + j(1.2), botY + j(1));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(rx + rightDelimW * 0.22 + j(1.2), topY + j(1));
+        ctx.quadraticCurveTo(rx + rightDelimW * 0.92 + j(1.5), axisY, rx + rightDelimW * 0.22 + j(1.2), botY + j(1));
+        ctx.stroke();
+      } else if (node.kind === 'bmatrix') {
+        ctx.beginPath();
+        ctx.moveTo(lx + leftDelimW * 0.80, topY + j(1));
+        ctx.lineTo(lx + leftDelimW * 0.28 + j(1), topY + j(1));
+        ctx.lineTo(lx + leftDelimW * 0.26 + j(1), botY + j(1));
+        ctx.lineTo(lx + leftDelimW * 0.80, botY + j(1));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(rx + rightDelimW * 0.20, topY + j(1));
+        ctx.lineTo(rx + rightDelimW * 0.72 + j(1), topY + j(1));
+        ctx.lineTo(rx + rightDelimW * 0.74 + j(1), botY + j(1));
+        ctx.lineTo(rx + rightDelimW * 0.20, botY + j(1));
+        ctx.stroke();
+      } else if (node.kind === 'vmatrix') {
+        ctx.beginPath();
+        ctx.moveTo(lx + leftDelimW * 0.52 + j(1), topY + j(1));
+        ctx.quadraticCurveTo(lx + leftDelimW * 0.50 + j(1.4), axisY, lx + leftDelimW * 0.52 + j(1), botY + j(1));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(rx + rightDelimW * 0.48 + j(1), topY + j(1));
+        ctx.quadraticCurveTo(rx + rightDelimW * 0.50 + j(1.4), axisY, rx + rightDelimW * 0.48 + j(1), botY + j(1));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Draw every row & column cell
+      let curY = topY;
+      node.rows.forEach((row, rIdx) => {
+        const rm = rowMeta[rIdx];
+        const cellBaseY = curY + rm.ascent;
+        let curX = x + leftDelimW;
+        row.forEach((cell, cIdx) => {
+          const m = cellBox[rIdx][cIdx];
+          const cellX = isCases ? curX : curX + (colW[cIdx] - m.width) / 2;
+          drawMathNode(ctx, cell, cellX, cellBaseY + rng.gauss(0, 1.2 * jitter), cellSize, fontFamily, rng, jitter, inkAlpha);
+          curX += colW[cIdx] + colGap;
+        });
+        curY += rm.h + rowGap;
+      });
+
+      return innerW + leftDelimW + rightDelimW;
     }
 
     default:

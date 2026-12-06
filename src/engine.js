@@ -11,7 +11,7 @@
  * - Physically-inspired multiply ink compositing + camera lens softness + multi-page photo variation
  */
 
-import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts, getMathHandFonts, getMathFontScale } from './mathEngine.js?v=1.3.5';
+import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts, getMathHandFonts, getMathFontScale } from './mathEngine.js?v=1.3.6';
 export { setMathHandFonts };
 
 export const CANVAS_W = 2200;
@@ -141,26 +141,11 @@ export function normalizeAiAnswerText(raw) {
       .join('');
   });
 
-  // Unwrap \begin{cases}...\end{cases} into clean piecewise lines
-  s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) => {
-    return body
-      .split('\\\\')
-      .map((line) => line.replace(/[\r\n]+/g, ' ').replace(/&/g, ',\\quad ').replace(/\s+/g, ' ').trim())
-      .filter(Boolean)
-      .map((line) => `\n$$\\{ ${line}$$\n`)
-      .join('');
-  });
-
-  // Unwrap matrices (pmatrix/bmatrix/vmatrix) into compact bracketed rows
-  s = s.replace(/\\begin\{([pbvB]?matrix)\}([\s\S]*?)\\end\{\1\}/g, (_, kind, body) => {
-    const open = kind === 'bmatrix' ? '[' : kind === 'vmatrix' ? '|' : '(';
-    const close = kind === 'bmatrix' ? ']' : kind === 'vmatrix' ? '|' : ')';
-    const rowsTxt = body
-      .split('\\\\')
-      .map((r) => r.replace(/[\r\n]+/g, ' ').replace(/&/g, ', ').replace(/\s+/g, ' ').trim())
-      .filter(Boolean)
-      .join('; \\; ');
-    return `${open}${rowsTxt}${close}`;
+  // Keep \begin{cases} and \begin{pmatrix/bmatrix/vmatrix/Bmatrix/matrix} intact as single-line LaTeX
+  // so mathEngine.js renders true 2D handwritten matrices, determinants & curly-brace piecewise functions!
+  s = s.replace(/\\begin\{(cases|[pbvB]?matrix)\}([\s\S]*?)\\end\{\1\}/g, (_, kind, body) => {
+    const clean = body.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return `\\begin{${kind}}${clean}\\end{${kind}}`;
   });
 
   // 2. Convert \[ ... \] to single-line $$ ... $$
@@ -270,7 +255,9 @@ export function layoutDocument(rawText, opts, diagrams = {}) {
       paras[1].length <= 36 &&
       !paras[1].startsWith('$$') &&
       !paras[1].startsWith('[img:') &&
-      !paras[1].includes('$')
+      !paras[1].includes('$') &&
+      !paras[1].endsWith('：') &&
+      !paras[1].endsWith(':')
     ) {
       rows.push({ type: 'subtitle', text: paras[1] });
       startIdx = 2;
@@ -295,7 +282,9 @@ export function layoutDocument(rawText, opts, diagrams = {}) {
       const ast = parseLatex(dispMatch[1]);
       const mSize = baseSize * 0.92;
       const box = measureMathNode(_measureCtx, ast, mSize, fontFamily);
-      const span = box.ascent + box.descent > (CANVAS_H / numRows) * 1.15 ? 2 : 1;
+      const rowH = CANVAS_H / numRows;
+      const totalH = box.ascent + box.descent;
+      const span = totalH > rowH * 1.15 ? Math.min(4, Math.max(2, Math.ceil((totalH + rowH * 0.25) / rowH))) : 1;
       rows.push({ type: 'displayMath', ast, box, fontSize: mSize, span });
       for (let k = 1; k < span; k++) rows.push({ type: 'skip' });
       continue;
@@ -673,7 +662,7 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
     if (line.type === 'displayMath') {
       const spanRows = line.span || 1;
       const midY = spanRows > 1
-        ? rowBaseline(rowIdx) + rowH * 0.36
+        ? rowBaseline(rowIdx) + (spanRows - 1) * rowH * 0.44 + (line.box.ascent - line.box.descent) * 0.14
         : rowBaseline(rowIdx) - baseSize * 0.24;
       const maxW = CANVAS_W - leftMargin * 2 - 120;
       const fitScale = line.box.width > maxW ? maxW / line.box.width : 1.0;
