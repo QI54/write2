@@ -315,7 +315,9 @@ export function layoutDocument(rawText, opts, diagrams = {}) {
             const wrongCh = HALF_CHARS.test(ch)
               ? String.fromCharCode(97 + rng.randint(0, 25))
               : rng.pick(COMMON_SLIP_CHARS);
-            items.push({ kind: 'strike', ch: wrongCh, strikeStyle: rng.random() < 0.72 ? 'slash' : 'scribble' });
+            const rStyle = rng.random();
+            const strikeStyle = rStyle < 0.50 ? 'slash' : rStyle < 0.75 ? 'scribble' : 'blot';
+            items.push({ kind: 'strike', ch: wrongCh, strikeStyle });
           }
           items.push({ kind: 'char', ch });
         }
@@ -341,8 +343,8 @@ export function layoutDocument(rawText, opts, diagrams = {}) {
         else if (QUOTE_PUNCT.has(ch)) adv = baseSize * rng.uniform(0.40, 0.54);
         else if (HALF_CHARS.test(ch)) adv = baseSize * rng.uniform(0.50, 0.62);
         else if (ch === '—' || ch === '…') adv = baseSize * 0.85;
-        else if (item.kind === 'strike') adv = baseSize * rng.uniform(0.94, 1.08);
-        else adv = baseSize * rng.uniform(0.80, 0.94) * Math.max(0.84, Math.min(1.14, rhythm));
+        else if (item.kind === 'strike') adv = baseSize * rng.uniform(0.90, 1.04);
+        else adv = baseSize * rng.uniform(0.75, 0.88) * Math.max(0.84, Math.min(1.12, rhythm));
       }
 
       if (curX + adv > lineLimit && curItems.length > 0) {
@@ -400,7 +402,25 @@ function drawStrikethrough(ctx, x, y, w, h, rng, style, inkAlpha) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  if (style === 'scribble') {
+  if (style === 'blot') {
+    // Authentic dense circular scribble-out blot (like crossing out a wrong character completely)
+    ctx.lineWidth = rng.uniform(4.2, 6.2);
+    ctx.beginPath();
+    const cx = x + w * 0.46;
+    const cy = y - h * 0.42;
+    const rx = w * 0.44;
+    const ry = h * 0.36;
+    const loops = rng.randint(6, 9);
+    for (let k = 0; k <= loops * 4; k++) {
+      const a = k * 1.35 + rng.uniform(-0.2, 0.2);
+      const rad = 0.25 + 0.75 * ((k % 5) / 4.0);
+      const px = cx + Math.cos(a) * rx * rad + rng.uniform(-3, 3);
+      const py = cy + Math.sin(a) * ry * rad + rng.uniform(-3, 3);
+      if (k === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  } else if (style === 'scribble') {
     ctx.lineWidth = rng.uniform(5.0, 7.5);
     ctx.beginPath();
     const strokes = rng.randint(3, 4);
@@ -603,10 +623,6 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
       ctx.transform(sx, 0, shear, sy, 0, 0);
       ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
       ctx.fillText(ch, -fsize * 0.45, fsize * 0.35);
-      // Light 0.5mm gel-pen micro-stroke (avoids thick marker/toner look)
-      ctx.lineWidth = Math.max(0.45, fsize * 0.008);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.24).toFixed(3)})`;
-      ctx.strokeText(ch, -fsize * 0.45, fsize * 0.35);
       ctx.restore();
     }
 
@@ -846,7 +862,7 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
   const bgPx = bgImgData.data;
   const mPx = finalMaskCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, bw, bh).data;
 
-  const [ir, ig, ib] = opts.inkRgb || [46, 50, 58];
+  const [ir, ig, ib] = opts.inkRgb || [58, 58, 62];
   const trFull = ir / 255;
   const tgFull = ig / 255;
   const tbFull = ib / 255;
@@ -854,13 +870,13 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
   for (let i = 0; i < bgPx.length; i += 4) {
     const m = mPx[i + 3];
     if (m > 0) {
-      // Physically-grounded 0.5mm gel-pen paper absorption (natural graphite-black sheen, never pitch-black toner)
+      // Fine 0.5mm gel-pen paper absorption matching real smartphone-photographed handwriting
       const pIdx = i >> 2;
-      const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.11;
+      const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.12;
       const paperLum = (bgPx[i] * 0.299 + bgPx[i + 1] * 0.587 + bgPx[i + 2] * 0.114) / 255.0;
-      const lightCouple = 1.03 - paperLum * 0.08;
-      let a = (m / 255) * (1.02 + fiber) * lightCouple;
-      if (a > 0.94) a = 0.94;
+      const lightCouple = 1.02 - paperLum * 0.08;
+      let a = (m / 255) * (0.94 + fiber) * lightCouple;
+      if (a > 0.90) a = 0.90;
       else if (a < 0) a = 0;
       const invA = 1 - a;
       bgPx[i] = (bgPx[i] * (invA + a * trFull)) | 0;

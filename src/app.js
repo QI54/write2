@@ -7,7 +7,7 @@ import {
   solveHomography,
   mapPoint,
   setMathHandFonts,
-} from './engine.js?v=1.3.8';
+} from './engine.js?v=1.3.9';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -60,8 +60,8 @@ const BUILTIN_TEMPLATES = [
     src: './public/templates/generic-letter.jpg',
     rows: 20,
     arch: 0,
-    baselineShift: -4,
-    fontSize: 84,
+    baselineShift: -1,
+    fontSize: 74,
     corners: [
       [149, 211],
       [629, 142],
@@ -153,19 +153,19 @@ const state = {
   renderedCanvas: null,
   opts: {
     seed: 2026,
-    fontSize: 84,
+    fontSize: 74,
     numRows: 20,
-    baselineShift: -4,
+    baselineShift: -1,
     arch: 0,
     hasTitle: true,
     indent: true,
     organicWarp: 0.0,
     jitter: 1.0,
-    mistakeRate: 1.2,
-    inkDensity: 84,
-    blur: 0.25,
-    dryInk: 10,
-    inkRgb: [46, 50, 58],
+    mistakeRate: 1.4,
+    inkDensity: 78,
+    blur: 0.28,
+    dryInk: 12,
+    inkRgb: [58, 58, 62],
     pageVariation: true,
     showPageNum: true,
     fontFamily: 'LongCang',
