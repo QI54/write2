@@ -11,7 +11,7 @@
  * - Physically-inspired multiply ink compositing + camera lens softness + multi-page photo variation
  */
 
-import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts, getMathHandFonts, getMathFontScale } from './mathEngine.js?v=1.3.7';
+import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts, getMathHandFonts, getMathFontScale } from './mathEngine.js?v=1.3.8';
 export { setMathHandFonts };
 
 export const CANVAS_W = 2200;
@@ -667,8 +667,15 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
       const maxW = CANVAS_W - leftMargin * 2 - 120;
       const fitScale = line.box.width > maxW ? maxW / line.box.width : 1.0;
       const mSize = line.fontSize * fitScale;
-      const startX = Math.max(leftMargin + 80, (CANVAS_W - line.box.width * fitScale) / 2 + rng.uniform(-30, 30));
-      drawMathNode(ctx, line.ast, startX, midY, mSize, fontFamily, rng, jitter, inkDensity * rowInkBias);
+      const drawnW = line.box.width * fitScale;
+      // Casual student notebook indentation (left-indented 2~4 chars instead of rigid textbook centering!)
+      const casualIndent = leftMargin + rng.uniform(110, 270);
+      const startX = Math.max(leftMargin + 40, Math.min(casualIndent, CANVAS_W - leftMargin - drawnW - 40));
+      ctx.save();
+      ctx.translate(startX + drawnW * 0.5, midY);
+      ctx.rotate(rng.gauss(0.15, 0.55 * jitter) * (Math.PI / 180));
+      drawMathNode(ctx, line.ast, -drawnW * 0.5, 0, mSize, fontFamily, rng, jitter, inkDensity * rowInkBias);
+      ctx.restore();
       continue;
     }
 

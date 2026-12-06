@@ -102,6 +102,7 @@ const HAND_GLYPHS = new Set([
   'λ', 'π', '∞', '∼', '…', '⋯', 'α', 'β', 'γ', 'θ', 'ω', 'φ', 'μ', 'σ', 'Δ',
   '→', '≈', '≤', '≥', '≠', '±', '×',
   '∂', '∇', 'Ω', '∠', '°', '⊥', '∥', '∝',
+  '=', '+', '-',
 ]);
 
 function getHandGlyphWidth(ch, fontSize) {
@@ -114,6 +115,8 @@ function getHandGlyphWidth(ch, fontSize) {
   if (ch === 'ω' || ch === 'Δ' || ch === '∇' || ch === 'Ω') return fontSize * 0.68;
   if (ch === '°') return fontSize * 0.36;
   if (ch === '∥') return fontSize * 0.44;
+  if (ch === '=' || ch === '+') return fontSize * 0.58;
+  if (ch === '-') return fontSize * 0.50;
   if (ch === 'α' || ch === 'β' || ch === 'γ' || ch === 'θ' || ch === 'φ' || ch === 'μ' || ch === 'σ' || ch === '∂') return fontSize * 0.58;
   if (ch === '≤' || ch === '≥' || ch === '≠' || ch === '±' || ch === '×' || ch === '∠' || ch === '⊥') return fontSize * 0.62;
   return fontSize * 0.6;
@@ -387,6 +390,39 @@ function drawHandGlyph(ctx, ch, x, baselineY, fontSize, rng, jitter, inkAlpha) {
     ctx.moveTo(x + w * 0.88, cy - ry * 0.9);
     ctx.bezierCurveTo(x + w * 0.44, cy + ry * 1.4, x + w * 0.06, cy + ry * 1.3, x + w * 0.10, cy);
     ctx.bezierCurveTo(x + w * 0.10, cy - ry * 1.3, x + w * 0.44, cy - ry * 1.3, x + w * 0.88, cy + ry * 0.9);
+    ctx.stroke();
+  } else if (ch === '=') {
+    // Casual handwritten equals: two slightly uneven, gently tilted strokes
+    const y1 = baselineY - fontSize * 0.36 + j(1.6);
+    const y2 = baselineY - fontSize * 0.19 + j(1.6);
+    const tilt = rng.uniform(0.5, 2.2) * jitter;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.10 + j(1.2), y1 + tilt * 0.5);
+    ctx.quadraticCurveTo(x + w * 0.50, y1 + j(1.2), x + w * 0.88 + j(1.5), y1 - tilt * 0.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.14 + j(1.4), y2 + tilt * 0.5);
+    ctx.quadraticCurveTo(x + w * 0.52, y2 + j(1.2), x + w * 0.92 + j(1.5), y2 - tilt * 0.5);
+    ctx.stroke();
+  } else if (ch === '+') {
+    const cy = baselineY - fontSize * 0.28 + j(1.8);
+    const cx = x + w * 0.50 + j(1.4);
+    const rx = w * 0.38;
+    const ry = fontSize * 0.20;
+    ctx.beginPath();
+    ctx.moveTo(cx - rx, cy + rng.uniform(0, 1.8) * jitter);
+    ctx.quadraticCurveTo(cx, cy + j(1.2), cx + rx, cy - rng.uniform(0, 1.8) * jitter);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + rng.uniform(-1.5, 2.5) * jitter, cy - ry);
+    ctx.quadraticCurveTo(cx + j(1), cy, cx - rng.uniform(-1.5, 2.5) * jitter, cy + ry);
+    ctx.stroke();
+  } else if (ch === '-') {
+    const cy = baselineY - fontSize * 0.28 + j(1.8);
+    const tilt = rng.uniform(0.4, 2.0) * jitter;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.12 + j(1), cy + tilt * 0.5);
+    ctx.quadraticCurveTo(x + w * 0.50, cy + j(1.3), x + w * 0.88 + j(1.2), cy - tilt * 0.5);
     ctx.stroke();
   }
 
@@ -924,19 +960,19 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
         }
 
         const isVarLetter = /^[a-zA-Z]$/.test(ch);
-        const fsize = fontSize * optical * Math.max(0.91, Math.min(1.09, rng.gauss(1.0, 0.036 * jitter)));
+        const fsize = fontSize * optical * Math.max(0.88, Math.min(1.13, rng.gauss(1.0, 0.052 * jitter)));
         ctx.save();
         ctx.font = `${fsize.toFixed(1)}px "${activeFont}", "${fontFamily}", serif`;
         ctx.textBaseline = 'alphabetic';
         const w = ctx.measureText(ch).width;
 
-        const angle = rng.gauss(0.3, 1.9 * jitter) * (Math.PI / 180);
-        // Math variable letters get natural italic handwriting slant; digits & parens stay upright-ish
+        const angle = rng.gauss(0.4, 3.1 * jitter) * (Math.PI / 180);
+        // Casual handwritten slant: variables slant naturally, digits/parens stay loosely organic
         const shear = isVarLetter
-          ? rng.gauss(-0.12, 0.032 * jitter)
-          : rng.gauss(-0.04, 0.025 * jitter);
-        const dy = rng.gauss(0, 1.8 * jitter);
-        const a = Math.max(0.84, Math.min(1.0, inkAlpha * rng.gauss(1.0, 0.03)));
+          ? rng.gauss(-0.14, 0.045 * jitter)
+          : rng.gauss(-0.05, 0.036 * jitter);
+        const dy = rng.gauss(0, 3.4 * jitter);
+        const a = Math.max(0.76, Math.min(0.96, inkAlpha * rng.gauss(1.0, 0.042)));
 
         ctx.translate(curX + w / 2, baselineY + dy - fsize * 0.3);
         ctx.rotate(angle);
@@ -948,7 +984,7 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
         ctx.strokeStyle = `rgba(255, 255, 255, ${(a * 0.26).toFixed(3)})`;
         ctx.strokeText(ch, -w / 2, fsize * 0.3);
         ctx.restore();
-        curX += w;
+        curX += w + rng.uniform(-0.025, 0.04) * fontSize * jitter;
       }
       return (curX - x) + pad;
     }
@@ -1031,25 +1067,25 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
       const axisY = baselineY - fontSize * 0.3;
       const gap = fontSize * 0.11;
 
-      const numX = x + fontSize * 0.06 + (boxW - numM.width) / 2;
-      const numBaseY = axisY - gap - numM.descent;
+      const numX = x + fontSize * 0.06 + (boxW - numM.width) / 2 + rng.gauss(0, fontSize * 0.06 * jitter);
+      const numBaseY = axisY - gap - numM.descent + rng.gauss(0, 2.0 * jitter);
       drawMathNode(ctx, node.num, numX, numBaseY, fSize, fontFamily, rng, jitter, inkAlpha);
 
-      const denX = x + fontSize * 0.06 + (boxW - denM.width) / 2;
-      const denBaseY = axisY + gap + denM.ascent;
+      const denX = x + fontSize * 0.06 + (boxW - denM.width) / 2 + rng.gauss(0, fontSize * 0.06 * jitter);
+      const denBaseY = axisY + gap + denM.ascent + rng.gauss(0, 2.0 * jitter);
       drawMathNode(ctx, node.den, denX, denBaseY, fSize, fontFamily, rng, jitter, inkAlpha);
 
-      // Authentic handwritten fraction bar: slight natural right-upward slant + subtle curve
-      const slant = rng.uniform(0.6, 2.2) * jitter;
+      // Casual handwritten fraction bar: natural right-upward slant + slightly loose right overhang
+      const slant = rng.uniform(1.5, 4.2) * jitter;
       drawHandLine(
         ctx,
-        x + fontSize * 0.05,
+        x + fontSize * 0.03,
         axisY + slant * 0.5,
-        x + fontSize * 0.07 + boxW,
+        x + fontSize * 0.11 + boxW,
         axisY - slant * 0.5,
-        Math.max(3.0, fontSize * 0.046),
+        Math.max(2.6, fontSize * 0.042),
         rng,
-        inkAlpha * 0.96
+        inkAlpha * 0.94
       );
       return boxW + fontSize * 0.12;
     }
@@ -1347,8 +1383,9 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
         let curX = x + leftDelimW;
         row.forEach((cell, cIdx) => {
           const m = cellBox[rIdx][cIdx];
-          const cellX = isCases ? curX : curX + (colW[cIdx] - m.width) / 2;
-          drawMathNode(ctx, cell, cellX, cellBaseY + rng.gauss(0, 1.2 * jitter), cellSize, fontFamily, rng, jitter, inkAlpha);
+          const baseCellX = isCases ? curX : curX + (colW[cIdx] - m.width) / 2;
+          const cellX = baseCellX + rng.gauss(0, fontSize * 0.05 * jitter);
+          drawMathNode(ctx, cell, cellX, cellBaseY + rng.gauss(0, fontSize * 0.045 * jitter), cellSize, fontFamily, rng, jitter, inkAlpha);
           curX += colW[cIdx] + colGap;
         });
         curY += rm.h + rowGap;

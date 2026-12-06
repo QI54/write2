@@ -7,7 +7,7 @@ import {
   solveHomography,
   mapPoint,
   setMathHandFonts,
-} from './engine.js?v=1.3.7';
+} from './engine.js?v=1.3.8';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -50,8 +50,8 @@ const BUILTIN_FONTS = [
   { id: 'HomemadeApple', name: 'Homemade Apple', tag: 'English · Cursive', file: './public/fonts/HomemadeApple-Regular.ttf', sample: 'Yours sincerely, RealInk Studio', loaded: false },
 ];
 
-// Plotter-style multi-font handwriting pool auto-preloaded in background (~310KB total) for ultra-real math formulas!
-const MATH_HAND_PRELOAD_IDS = ['Kalam', 'Caveat', 'Handlee', 'PatrickHand', 'ArchitectsDaughter', 'NothingYouCouldDo'];
+// Casual student handwriting pool auto-preloaded in background (~460KB total) — avoids stiff print-like fonts!
+const MATH_HAND_PRELOAD_IDS = ['Caveat', 'Kalam', 'NothingYouCouldDo', 'BadScript', 'ReenieBeanie'];
 
 const BUILTIN_TEMPLATES = [
   {
