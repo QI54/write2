@@ -187,31 +187,39 @@ export function normalizeAiAnswerText(raw) {
   // 5. Auto-wrap BARE LaTeX copied from Doubao mobile (which strips $ and \[ delimiters!)
   const lines = s.split('\n').map((rawLine) => {
     const line = rawLine.trim();
-    if (!line || line.includes('$') || line.startsWith('[img:')) return rawLine;
+    if (!line || line.startsWith('[img:')) return rawLine;
 
-    const hasCJK = /[\u4e00-\u9fff]/.test(line);
     const hasLatexCmd = /\\[a-zA-Z]+/.test(line);
     const hasMathScript = /[a-zA-Z0-9)\]}][_^][a-zA-Z0-9{\\-]/.test(line);
-
     if (!hasLatexCmd && !hasMathScript) return rawLine;
 
-    // Case A: Pure math line (no Chinese characters) -> wrap whole line as display math $$...$$
-    if (!hasCJK) {
+    const hasCJK = /[\u4e00-\u9fff]/.test(line);
+
+    // Case A: 整行纯公式且本来就没有定界符 -> $$...$$
+    if (!hasCJK && !line.includes('$')) {
       return `$$${line}$$`;
     }
 
-    // Case B: Mixed Chinese + bare inline LaTeX (e.g. "若 X\sim P(\lambda)，则" or "样本 x_1,x_2,\dots,x_6 独立同分布")
-    // Split on CJK characters and CJK punctuation so each non-CJK math span is evaluated cleanly
-    return line.replace(/([^\u4e00-\u9fff，。；：！？（）【】《》“”‘’、]+)/g, (seg) => {
-      const trimmed = seg.trim();
-      if (!trimmed) return seg;
-      if (/\\[a-zA-Z]+/.test(trimmed) || /[_^]/.test(trimmed)) {
-        const lead = seg.match(/^\s*/)[0];
-        const trail = seg.match(/\s*$/)[0];
-        return `${lead}$${trimmed}$${trail}`;
-      }
-      return seg;
-    });
+    // Case B: 行内混排（可能已经有 $...$ 片段）
+    // 按 $ 切开，只处理「数学定界符之外」的片段，避免把已有公式包第二次
+    const parts = line.split('$');
+    const rebuilt = parts.map((seg, idx) => {
+      if (idx % 2 === 1) return seg;           // 已有 $...$ 内部，原样保留
+      if (!seg) return seg;
+      const segHasCmd = /\\[a-zA-Z]+/.test(seg);
+      const segHasScript = /[_^]/.test(seg);
+      if (!segHasCmd && !segHasScript) return seg;
+
+      // 把这段里非中文的连续串按需包成行内公式
+      return seg.replace(/([^\u4e00-\u9fff，。；：！？（）【】《》“”‘’、\s][^\u4e00-\u9fff，。；：！？（）【】《》“”‘’、]*)/g, (span) => {
+        const t = span.trim();
+        if (!t) return span;
+        if (!/\\[a-zA-Z]+/.test(t) && !/[_^]/.test(t)) return span;
+        return `$${t}$`;
+      });
+    }).join('$');
+
+    return rebuilt;
   });
 
   return lines.join('\n').replace(/\n{3,}/g, '\n\n');
