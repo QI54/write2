@@ -231,5 +231,28 @@
   </div>
 
   <script type="module" src="./src/app.js?v=20261206b"></script>
+  <script>
+    // 极简访问统计：每天每设备记一次，只发随机 ID，不含任何个人信息
+    (function () {
+      try {
+        var KEY = 'realink_vid';
+        var vid = localStorage.getItem(KEY);
+        if (!vid) {
+          vid = 'ri-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem(KEY, vid);
+        }
+        var day = new Date().toISOString().slice(0, 10);
+        var seen = 'realink_hit_' + day;
+        if (sessionStorage.getItem(seen)) return;
+        sessionStorage.setItem(seen, '1');
+        fetch('http://8.137.101.90/hit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: vid, ref: document.referrer || '' }),
+          keepalive: true,
+        }).catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>
