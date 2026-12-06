@@ -7,7 +7,7 @@ import {
   solveHomography,
   mapPoint,
   setMathHandFonts,
-} from './engine.js?v=1.3.4';
+} from './engine.js?v=1.3.5';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,

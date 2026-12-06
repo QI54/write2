@@ -79,6 +79,14 @@ export function setMathHandFonts(fontIds) {
   }
 }
 
+export function getMathHandFonts() {
+  return MATH_HAND_POOL;
+}
+
+export function getMathFontScale(fontId) {
+  return MATH_FONT_SCALE[fontId] || 1.0;
+}
+
 function isMathLatinChar(ch) {
   return /^[a-zA-Z0-9()\[\]{}=+\-*/.,!|:;<>?'"]$/.test(ch);
 }
@@ -90,14 +98,18 @@ function getMeasureFontForChar(ch, fallbackFamily) {
   return fallbackFamily;
 }
 
-const HAND_GLYPHS = new Set(['λ', 'π', '∞', '∼', '…', '⋯']);
+const HAND_GLYPHS = new Set(['λ', 'π', '∞', '∼', '…', '⋯', 'α', 'β', 'γ', 'θ', 'ω', 'φ', 'μ', 'σ', 'Δ', '→', '≈', '≤', '≥', '≠', '±', '×']);
 
 function getHandGlyphWidth(ch, fontSize) {
   if (ch === 'λ') return fontSize * 0.56;
   if (ch === 'π') return fontSize * 0.62;
   if (ch === '∞') return fontSize * 0.82;
-  if (ch === '∼') return fontSize * 0.66;
+  if (ch === '∼' || ch === '≈') return fontSize * 0.66;
   if (ch === '…' || ch === '⋯') return fontSize * 0.78;
+  if (ch === '→') return fontSize * 0.84;
+  if (ch === 'ω' || ch === 'Δ') return fontSize * 0.68;
+  if (ch === 'α' || ch === 'β' || ch === 'γ' || ch === 'θ' || ch === 'φ' || ch === 'μ' || ch === 'σ') return fontSize * 0.58;
+  if (ch === '≤' || ch === '≥' || ch === '≠' || ch === '±' || ch === '×') return fontSize * 0.62;
   return fontSize * 0.6;
 }
 
@@ -180,6 +192,140 @@ function drawHandGlyph(ctx, ch, x, baselineY, fontSize, rng, jitter, inkAlpha) {
       ctx.arc(dx, dy, r * rng.uniform(0.85, 1.18), 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (ch === 'α') {
+    const cy = baselineY - fontSize * 0.25;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.86 + j(1), cy - fontSize * 0.22);
+    ctx.bezierCurveTo(x + w * 0.52, cy + fontSize * 0.34, x + w * 0.08, cy + fontSize * 0.28, x + w * 0.12, cy - fontSize * 0.02);
+    ctx.bezierCurveTo(x + w * 0.14, cy - fontSize * 0.30, x + w * 0.56, cy - fontSize * 0.28, x + w * 0.74, cy + fontSize * 0.16);
+    ctx.quadraticCurveTo(x + w * 0.82, cy + fontSize * 0.28, x + w * 0.94, cy + fontSize * 0.20);
+    ctx.stroke();
+  } else if (ch === 'β') {
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.16 + j(1), baselineY + fontSize * 0.18);
+    ctx.quadraticCurveTo(x + w * 0.26, baselineY - fontSize * 0.32, x + w * 0.36, baselineY - fontSize * 0.66);
+    ctx.bezierCurveTo(x + w * 0.44, baselineY - fontSize * 0.76, x + w * 0.82, baselineY - fontSize * 0.70, x + w * 0.74, baselineY - fontSize * 0.46);
+    ctx.bezierCurveTo(x + w * 0.68, baselineY - fontSize * 0.34, x + w * 0.44, baselineY - fontSize * 0.34, x + w * 0.42, baselineY - fontSize * 0.34);
+    ctx.bezierCurveTo(x + w * 0.84, baselineY - fontSize * 0.32, x + w * 0.88, baselineY + fontSize * 0.04, x + w * 0.32, baselineY + fontSize * 0.01);
+    ctx.stroke();
+  } else if (ch === 'γ') {
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.12, baselineY - fontSize * 0.44 + j(1));
+    ctx.quadraticCurveTo(x + w * 0.34, baselineY - fontSize * 0.48, x + w * 0.48, baselineY - fontSize * 0.06);
+    ctx.quadraticCurveTo(x + w * 0.54, baselineY + fontSize * 0.20, x + w * 0.42, baselineY + fontSize * 0.22);
+    ctx.quadraticCurveTo(x + w * 0.32, baselineY + fontSize * 0.18, x + w * 0.54, baselineY - fontSize * 0.10);
+    ctx.quadraticCurveTo(x + w * 0.74, baselineY - fontSize * 0.34, x + w * 0.88, baselineY - fontSize * 0.50);
+    ctx.stroke();
+  } else if (ch === 'θ') {
+    const cx = x + w * 0.5, cy = baselineY - fontSize * 0.34;
+    ctx.beginPath();
+    ctx.ellipse(cx + j(1), cy + j(1), w * 0.34, fontSize * 0.34, 0.18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.18, cy + j(1.2));
+    ctx.quadraticCurveTo(cx, cy - fontSize * 0.03, x + w * 0.82, cy - fontSize * 0.02 + j(1.2));
+    ctx.stroke();
+  } else if (ch === 'ω') {
+    const topY = baselineY - fontSize * 0.46;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.16, topY + j(1));
+    ctx.bezierCurveTo(x + w * 0.04, baselineY + fontSize * 0.06, x + w * 0.38, baselineY + fontSize * 0.06, x + w * 0.48, baselineY - fontSize * 0.24);
+    ctx.bezierCurveTo(x + w * 0.48, baselineY + fontSize * 0.06, x + w * 0.86, baselineY + fontSize * 0.06, x + w * 0.84, topY + j(1));
+    ctx.stroke();
+  } else if (ch === 'φ') {
+    const cx = x + w * 0.5, cy = baselineY - fontSize * 0.26;
+    ctx.beginPath();
+    ctx.ellipse(cx + j(1), cy + j(1), w * 0.34, fontSize * 0.22, -0.15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + w * 0.14, baselineY - fontSize * 0.62);
+    ctx.quadraticCurveTo(cx, cy, cx - w * 0.14, baselineY + fontSize * 0.18);
+    ctx.stroke();
+  } else if (ch === 'μ') {
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.24, baselineY - fontSize * 0.46);
+    ctx.quadraticCurveTo(x + w * 0.20, baselineY - fontSize * 0.1, x + w * 0.12, baselineY + fontSize * 0.22);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.24, baselineY - fontSize * 0.20);
+    ctx.quadraticCurveTo(x + w * 0.42, baselineY + fontSize * 0.08, x + w * 0.72, baselineY - fontSize * 0.44);
+    ctx.quadraticCurveTo(x + w * 0.68, baselineY - fontSize * 0.04, x + w * 0.86, baselineY - fontSize * 0.02);
+    ctx.stroke();
+  } else if (ch === 'σ') {
+    const cy = baselineY - fontSize * 0.24;
+    ctx.beginPath();
+    ctx.arc(x + w * 0.42, cy, w * 0.28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.42, cy - w * 0.28);
+    ctx.quadraticCurveTo(x + w * 0.72, cy - w * 0.32, x + w * 0.92, cy - w * 0.24);
+    ctx.stroke();
+  } else if (ch === 'Δ') {
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.50 + j(1.2), baselineY - fontSize * 0.68 + j(1));
+    ctx.lineTo(x + w * 0.10 + j(1.2), baselineY - fontSize * 0.02 + j(1));
+    ctx.lineTo(x + w * 0.90 + j(1.2), baselineY - fontSize * 0.02 + j(1));
+    ctx.closePath();
+    ctx.stroke();
+  } else if (ch === '→') {
+    const cy = baselineY - fontSize * 0.28 + j(1);
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.08, cy + j(1));
+    ctx.quadraticCurveTo(x + w * 0.5, cy - fontSize * 0.02 + j(1), x + w * 0.90, cy + j(1));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.68, cy - fontSize * 0.14);
+    ctx.lineTo(x + w * 0.90, cy);
+    ctx.lineTo(x + w * 0.68, cy + fontSize * 0.14);
+    ctx.stroke();
+  } else if (ch === '≈') {
+    for (const dy of [-fontSize * 0.36, -fontSize * 0.20]) {
+      const cy = baselineY + dy + j(0.8);
+      const amp = fontSize * 0.055;
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.10, cy + amp);
+      ctx.bezierCurveTo(x + w * 0.32, cy - amp * 1.6, x + w * 0.44, cy - amp, x + w * 0.52, cy);
+      ctx.bezierCurveTo(x + w * 0.64, cy + amp * 1.4, x + w * 0.76, cy + amp, x + w * 0.90, cy - amp);
+      ctx.stroke();
+    }
+  } else if (ch === '≤' || ch === '≥') {
+    const cy = baselineY - fontSize * 0.34;
+    ctx.beginPath();
+    if (ch === '≤') {
+      ctx.moveTo(x + w * 0.82, cy - fontSize * 0.18);
+      ctx.lineTo(x + w * 0.18, cy);
+      ctx.lineTo(x + w * 0.82, cy + fontSize * 0.16);
+    } else {
+      ctx.moveTo(x + w * 0.18, cy - fontSize * 0.18);
+      ctx.lineTo(x + w * 0.82, cy);
+      ctx.lineTo(x + w * 0.18, cy + fontSize * 0.16);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.18, baselineY - fontSize * 0.06 + j(1));
+    ctx.lineTo(x + w * 0.82, baselineY - fontSize * 0.08 + j(1));
+    ctx.stroke();
+  } else if (ch === '≠') {
+    const y1 = baselineY - fontSize * 0.36, y2 = baselineY - fontSize * 0.18;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.12, y1 + j(1)); ctx.lineTo(x + w * 0.88, y1 - fontSize * 0.02 + j(1));
+    ctx.moveTo(x + w * 0.12, y2 + j(1)); ctx.lineTo(x + w * 0.88, y2 - fontSize * 0.02 + j(1));
+    ctx.moveTo(x + w * 0.70, baselineY - fontSize * 0.52); ctx.lineTo(x + w * 0.30, baselineY - fontSize * 0.02);
+    ctx.stroke();
+  } else if (ch === '±') {
+    const cy = baselineY - fontSize * 0.34;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.18, cy); ctx.lineTo(x + w * 0.82, cy - fontSize * 0.01);
+    ctx.moveTo(x + w * 0.50, cy - fontSize * 0.20); ctx.lineTo(x + w * 0.49, cy + fontSize * 0.18);
+    ctx.moveTo(x + w * 0.18, baselineY - fontSize * 0.06); ctx.lineTo(x + w * 0.82, baselineY - fontSize * 0.07);
+    ctx.stroke();
+  } else if (ch === '×') {
+    const cy = baselineY - fontSize * 0.28;
+    const r = fontSize * 0.18;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.5 - r, cy - r); ctx.lineTo(x + w * 0.5 + r, cy + r);
+    ctx.moveTo(x + w * 0.5 + r, cy - r); ctx.lineTo(x + w * 0.5 - r, cy + r);
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -479,6 +625,19 @@ export function measureMathNode(ctx, node, fontSize, fontFamily) {
 
     case 'script': {
       const b = measureMathNode(ctx, node.base, fontSize, fontFamily);
+      const isStackedBigOp = node.base && node.base.type === 'bigop' && (node.base.value === '∑' || node.base.value === '∏');
+      if (isStackedBigOp) {
+        const limSize = fontSize * 0.54;
+        const supM = node.sup ? measureMathNode(ctx, node.sup, limSize, fontFamily) : null;
+        const subM = node.sub ? measureMathNode(ctx, node.sub, limSize, fontFamily) : null;
+        const w = Math.max(b.width, supM ? supM.width : 0, subM ? subM.width : 0) + fontSize * 0.12;
+        const gap = fontSize * 0.08;
+        return {
+          width: w,
+          ascent: b.ascent + (supM ? gap + supM.ascent + supM.descent : 0),
+          descent: b.descent + (subM ? gap + subM.ascent + subM.descent : 0),
+        };
+      }
       const sSize = fontSize * 0.62;
       const supM = node.sup ? measureMathNode(ctx, node.sup, sSize, fontFamily) : null;
       const subM = node.sub ? measureMathNode(ctx, node.sub, sSize, fontFamily) : null;
@@ -645,6 +804,28 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
 
     case 'script': {
       const bM = measureMathNode(ctx, node.base, fontSize, fontFamily);
+      const isStackedBigOp = node.base && node.base.type === 'bigop' && (node.base.value === '∑' || node.base.value === '∏');
+      if (isStackedBigOp) {
+        const limSize = fontSize * 0.54;
+        const supM = node.sup ? measureMathNode(ctx, node.sup, limSize, fontFamily) : null;
+        const subM = node.sub ? measureMathNode(ctx, node.sub, limSize, fontFamily) : null;
+        const boxW = Math.max(bM.width, supM ? supM.width : 0, subM ? subM.width : 0) + fontSize * 0.12;
+        const gap = fontSize * 0.07;
+        const baseX = x + (boxW - bM.width) / 2;
+        drawMathNode(ctx, node.base, baseX, baselineY, fontSize, fontFamily, rng, jitter, inkAlpha);
+        if (node.sup && supM) {
+          const supX = x + (boxW - supM.width) / 2 + rng.gauss(0, 1.5 * jitter);
+          const supY = baselineY - bM.ascent - gap - supM.descent * 0.6;
+          drawMathNode(ctx, node.sup, supX, supY, limSize, fontFamily, rng, jitter, inkAlpha);
+        }
+        if (node.sub && subM) {
+          const subX = x + (boxW - subM.width) / 2 + rng.gauss(0, 1.5 * jitter);
+          const subY = baselineY + bM.descent + gap + subM.ascent * 0.85;
+          drawMathNode(ctx, node.sub, subX, subY, limSize, fontFamily, rng, jitter, inkAlpha);
+        }
+        return boxW;
+      }
+
       drawMathNode(ctx, node.base, x, baselineY, fontSize, fontFamily, rng, jitter, inkAlpha);
       const sSize = fontSize * 0.62;
       const sx = x + bM.width + fontSize * 0.02;
@@ -677,14 +858,15 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
       const denBaseY = axisY + gap + denM.ascent;
       drawMathNode(ctx, node.den, denX, denBaseY, fSize, fontFamily, rng, jitter, inkAlpha);
 
-      // Hand-drawn fraction line
+      // Authentic handwritten fraction bar: slight natural right-upward slant + subtle curve
+      const slant = rng.uniform(0.6, 2.2) * jitter;
       drawHandLine(
         ctx,
-        x + fontSize * 0.08,
-        axisY,
-        x + fontSize * 0.04 + boxW,
-        axisY,
-        Math.max(3.2, fontSize * 0.048),
+        x + fontSize * 0.05,
+        axisY + slant * 0.5,
+        x + fontSize * 0.07 + boxW,
+        axisY - slant * 0.5,
+        Math.max(3.0, fontSize * 0.046),
         rng,
         inkAlpha * 0.96
       );
@@ -722,31 +904,58 @@ export function drawMathNode(ctx, node, x, baselineY, fontSize, fontFamily, rng,
 
     case 'delim': {
       const bodyM = measureMathNode(ctx, node.body, fontSize, fontFamily);
-      const totalH = bodyM.ascent + bodyM.descent;
-      const scaleY = Math.max(1.0, totalH / (fontSize * 0.95));
+      const topY = baselineY - bodyM.ascent - fontSize * 0.05;
+      const botY = baselineY + bodyM.descent + fontSize * 0.05;
+      const midY = (topY + botY) / 2;
+      const dw = fontSize * 0.34;
       let curX = x + fontSize * 0.04;
 
-      const drawBracket = (ch, bx) => {
+      const drawHandBracket = (ch, bx) => {
         ctx.save();
-        ctx.font = `${fontSize.toFixed(1)}px "${fontFamily}", serif`;
-        ctx.textBaseline = 'middle';
-        const midY = baselineY - (bodyM.ascent - bodyM.descent) / 2;
-        ctx.translate(bx + fontSize * 0.16, midY);
-        ctx.scale(1, Math.min(2.1, scaleY));
-        ctx.fillStyle = `rgba(255, 255, 255, ${inkAlpha.toFixed(3)})`;
-        ctx.fillText(ch, -fontSize * 0.14, 0);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${inkAlpha.toFixed(3)})`;
+        ctx.lineWidth = Math.max(2.8, fontSize * 0.048);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const j = (s) => rng.gauss(0, s * jitter);
+        ctx.beginPath();
+        if (ch === '(') {
+          ctx.moveTo(bx + dw * 0.80 + j(1.2), topY + j(1.2));
+          ctx.quadraticCurveTo(bx + dw * 0.08 + j(1.5), midY, bx + dw * 0.78 + j(1.2), botY + j(1.2));
+        } else if (ch === ')') {
+          ctx.moveTo(bx + dw * 0.20 + j(1.2), topY + j(1.2));
+          ctx.quadraticCurveTo(bx + dw * 0.92 + j(1.5), midY, bx + dw * 0.22 + j(1.2), botY + j(1.2));
+        } else if (ch === '[') {
+          ctx.moveTo(bx + dw * 0.82, topY + j(1));
+          ctx.lineTo(bx + dw * 0.28 + j(1), topY + j(1));
+          ctx.lineTo(bx + dw * 0.26 + j(1), botY + j(1));
+          ctx.lineTo(bx + dw * 0.82, botY + j(1));
+        } else if (ch === ']') {
+          ctx.moveTo(bx + dw * 0.18, topY + j(1));
+          ctx.lineTo(bx + dw * 0.72 + j(1), topY + j(1));
+          ctx.lineTo(bx + dw * 0.74 + j(1), botY + j(1));
+          ctx.lineTo(bx + dw * 0.18, botY + j(1));
+        } else if (ch === '|') {
+          ctx.moveTo(bx + dw * 0.50 + j(1), topY + j(1));
+          ctx.quadraticCurveTo(bx + dw * 0.48 + j(1.2), midY, bx + dw * 0.50 + j(1), botY + j(1));
+        } else {
+          ctx.font = `${fontSize.toFixed(1)}px "${fontFamily}", serif`;
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = `rgba(255, 255, 255, ${inkAlpha.toFixed(3)})`;
+          ctx.fillText(ch, bx, midY);
+        }
+        ctx.stroke();
         ctx.restore();
       };
 
       if (node.open) {
-        drawBracket(node.open, curX);
-        curX += fontSize * 0.36;
+        drawHandBracket(node.open, curX);
+        curX += dw;
       }
       const bw = drawMathNode(ctx, node.body, curX, baselineY, fontSize, fontFamily, rng, jitter, inkAlpha);
       curX += bw;
       if (node.close) {
-        drawBracket(node.close, curX);
-        curX += fontSize * 0.36;
+        drawHandBracket(node.close, curX);
+        curX += dw;
       }
       return curX - x + fontSize * 0.04;
     }

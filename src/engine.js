@@ -11,7 +11,7 @@
  * - Physically-inspired multiply ink compositing + camera lens softness + multi-page photo variation
  */
 
-import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts } from './mathEngine.js?v=1.3.4';
+import { parseLatex, measureMathNode, drawMathNode, setMathHandFonts, getMathHandFonts, getMathFontScale } from './mathEngine.js?v=1.3.5';
 export { setMathHandFonts };
 
 export const CANVAS_W = 2200;
@@ -504,9 +504,16 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
   };
 
   function drawChar(ch, px, baselineY, charSize, inkBias, lineProgress = 0.5) {
-    // Pick active font (supports plotter-style Multi-Font Mixing!)
-    const activeFamily = mixPool.length > 1 ? mixPool[Math.floor(rng.random() * mixPool.length)] : mixPool[0];
-    const opticalScale = fontScaleMap[activeFamily] || 1.0;
+    // Pick active font:
+    // - Half-width digits & Latin letters in body text automatically use the Plotter Math Handwriting Pool
+    //   so numbers like "1936" / "90" / "RC" look authentically handwritten instead of stiff CJK fallback glyphs!
+    const mathPool = getMathHandFonts();
+    let activeFamily = mixPool.length > 1 ? mixPool[Math.floor(rng.random() * mixPool.length)] : mixPool[0];
+    let opticalScale = fontScaleMap[activeFamily] || 1.0;
+    if (HALF_CHARS.test(ch) && mathPool.length > 0 && !mathPool.includes(activeFamily)) {
+      activeFamily = mathPool[Math.floor(rng.random() * mathPool.length)];
+      opticalScale = getMathFontScale(activeFamily);
+    }
 
     // Exact natural human variation matching the photorealistic Python reference
     const sizeVar = Math.max(0.88, Math.min(1.12, rng.gauss(1.0, 0.042 * jitter)));
@@ -617,19 +624,25 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
 
     const baseY = rowBaseline(rowIdx);
     const lineSlope = rng.gauss(0.0, 0.0014 * jitter);
-    const waveAmp = rng.uniform(1.2, 3.6) * jitter;
+    const waveAmp = rng.uniform(1.2, 3.4) * jitter;
     const waveFreq = rng.uniform(1.2, 2.4);
     const wavePhase = rng.uniform(0, Math.PI * 2);
     const rowInkBias = rng.gauss(1.0, 0.028);
+    // Natural human wrist-reset cadence: every ~340px (4-6 chars) the writer shifts their wrist slightly
+    const wristSpan = rng.uniform(310, 410);
+    const wristTilt = rng.gauss(-0.009, 0.006) * jitter;
 
     const calcYOff = (x) => {
       const t = x / CANVAS_W;
+      const wristLocal = (x % wristSpan) - wristSpan * 0.5;
       return (
         lineSlope * (x - CANVAS_W / 2) +
         waveAmp * Math.sin(waveFreq * Math.PI * t + wavePhase) +
-        rng.gauss(0, 1.9 * jitter)
+        wristTilt * wristLocal +
+        rng.gauss(0, 1.8 * jitter)
       );
     };
+    const calcInkFlow = (x) => rowInkBias * (1.0 + 0.042 * Math.sin(x / 250 + wavePhase));
 
     if (line.type === 'diagram') {
       const diag = diagrams[line.id];
@@ -698,7 +711,7 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
           if (ch !== ' ') {
             const cSize = HALF_CHARS.test(ch) ? baseSize * 0.88 : baseSize;
             const yOff = calcYOff(x);
-            const { alpha, fsize } = drawChar(ch, x, baseY + yOff, cSize, rowInkBias, x / CANVAS_W);
+            const { alpha, fsize } = drawChar(ch, x, baseY + yOff, cSize, calcInkFlow(x), x / CANVAS_W);
             if (item.kind === 'strike') {
               drawStrikethrough(ctx, x, baseY + yOff - 4, fsize * 0.88, fsize * 0.82, rng, item.strikeStyle, alpha);
             }
@@ -839,10 +852,13 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
   for (let i = 0; i < bgPx.length; i += 4) {
     const m = mPx[i + 3];
     if (m > 0) {
-      // Crisp 0.5mm black gel-pen saturation curve + ultra-subtle paper fiber grain
+      // Physically-grounded 0.5mm gel-pen paper absorption + subtle ambient lighting coupling
       const pIdx = i >> 2;
-      const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.06;
-      let a = (m / 255) * (1.36 + fiber);
+      const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.08;
+      const paperLum = (bgPx[i] * 0.299 + bgPx[i + 1] * 0.587 + bgPx[i + 2] * 0.114) / 255.0;
+      // Slightly deeper ink absorption in paper shadow, ultra-subtle specular sheen on bright areas
+      const lightCouple = 1.04 - paperLum * 0.06;
+      let a = (m / 255) * (1.36 + fiber) * lightCouple;
       if (a > 1) a = 1;
       else if (a < 0) a = 0;
       const invA = 1 - a;
