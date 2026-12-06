@@ -23,6 +23,12 @@ import {
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
   { id: 'LongCang', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 推荐', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
+  { id: 'JasonHandwriting1', name: '清松手写 1 号 (自然中性笔)', tag: '大学生日常 · 强推', file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false },
+  { id: 'JasonHandwriting2', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false },
+  { id: 'JasonHandwriting3', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false },
+  { id: 'JasonHandwriting4', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
+  { id: 'JasonHandwriting5', name: '清松手写 5 号 (轻快行楷)', tag: '流畅硬笔 · 推荐', file: './public/fonts/JasonHandwriting5-Regular.woff2', sample: '千里之行始于足下，厚积薄发', loaded: false },
+  { id: 'NaikaiFont', name: '内海手写体 (Naikai)', tag: '清秀极速 · 2MB', file: './public/fonts/NaikaiFont-Regular-Lite.woff2', sample: '结构清秀自然，手机端秒速加载', loaded: false },
   { id: 'BoleHandwriting', name: '伯乐手写体 (Bole)', tag: '中性笔手写 · 强推', file: './public/fonts/Bole-Handwriting.ttf', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
   { id: 'KleeOne', name: '克莱硬笔 (Klee One)', tag: '学霸硬笔手写', file: './public/fonts/KleeOne-Regular.ttf', sample: '自动控制原理与电路分析作业 123', loaded: false },
   { id: 'LXGWWenKai', name: '霞鹜文楷 (LXGW WenKai)', tag: '清秀工整', file: './public/fonts/LXGWWenKai-Regular.ttf', sample: '清风徐来，水波不兴，字迹清秀', loaded: false },

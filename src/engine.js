@@ -490,6 +490,12 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
   // Per-font optical size compensation so smaller fonts (like Bole/ChenYuluoyan) match naturally when mixed!
   const fontScaleMap = {
     BoleHandwriting: 1.18,
+    JasonHandwriting1: 1.02,
+    JasonHandwriting2: 1.00,
+    JasonHandwriting3: 1.02,
+    JasonHandwriting4: 1.00,
+    JasonHandwriting5: 1.02,
+    NaikaiFont: 0.96,
     KleeOne: 0.94,
     LXGWWenKai: 0.94,
     Yozai: 0.98,
