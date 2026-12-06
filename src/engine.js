@@ -616,13 +616,17 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
       ctx.restore();
     } else {
       ctx.save();
-      ctx.font = `${fsize.toFixed(1)}px "${activeFamily}", serif`;
+      ctx.font = `${fsize.toFixed(1)}px "${activeFamily}", "LongCang", "JasonHandwriting1", serif`;
       ctx.textBaseline = 'alphabetic';
       ctx.translate(xPos + fsize * 0.45, yPos - fsize * 0.35);
       ctx.rotate((angleDeg * Math.PI) / 180);
       ctx.transform(sx, 0, shear, sy, 0, 0);
       ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
       ctx.fillText(ch, -fsize * 0.45, fsize * 0.35);
+      // Ultra-light 0.5mm gel-pen crisp edge support for thin xingkai fonts (e.g. ChenYuluoyan)
+      ctx.lineWidth = Math.max(0.55, fsize * 0.009);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.32).toFixed(3)})`;
+      ctx.strokeText(ch, -fsize * 0.45, fsize * 0.35);
       ctx.restore();
     }
 

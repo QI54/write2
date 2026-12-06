@@ -7,7 +7,7 @@ import {
   solveHomography,
   mapPoint,
   setMathHandFonts,
-} from './engine.js?v=1.3.9';
+} from './engine.js?v=1.3.10';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -22,8 +22,9 @@ import {
 
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
-  { id: 'LongCang', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 推荐', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
+  { id: 'LongCang', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
   { id: 'JasonHandwriting1', name: '清松手写 1 号 (自然中性笔)', tag: '大学生日常 · 强推', file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false },
+  { id: 'ChenYuluoyan', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '清秀连笔 · 龙藏兜底', file: './public/fonts/ChenYuluoyan-2.0-Thin.ttf', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false },
   { id: 'JasonHandwriting2', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false },
   { id: 'JasonHandwriting3', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false },
   { id: 'JasonHandwriting4', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
@@ -60,8 +61,8 @@ const BUILTIN_TEMPLATES = [
     src: './public/templates/generic-letter.jpg',
     rows: 20,
     arch: 0,
-    baselineShift: -1,
-    fontSize: 74,
+    baselineShift: -2,
+    fontSize: 80,
     corners: [
       [149, 211],
       [629, 142],
@@ -153,19 +154,19 @@ const state = {
   renderedCanvas: null,
   opts: {
     seed: 2026,
-    fontSize: 74,
+    fontSize: 80,
     numRows: 20,
-    baselineShift: -1,
+    baselineShift: -2,
     arch: 0,
     hasTitle: true,
     indent: true,
     organicWarp: 0.0,
     jitter: 1.0,
     mistakeRate: 1.4,
-    inkDensity: 78,
-    blur: 0.28,
-    dryInk: 12,
-    inkRgb: [58, 58, 62],
+    inkDensity: 86,
+    blur: 0.24,
+    dryInk: 10,
+    inkRgb: [48, 50, 56],
     pageVariation: true,
     showPageNum: true,
     fontFamily: 'LongCang',
