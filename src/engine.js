@@ -106,22 +106,33 @@ export function mapPoint(H, x, y) {
 }
 
 /**
- * Split a paragraph into text chars and inline $...$ LaTeX segments
+ * Split a paragraph into text chars and inline $...$ LaTeX segments.
+ * Any stray unpaired LaTeX delimiter `$` is stripped so it NEVER leaks onto the handwritten paper!
+ * (Literal currency like `$100` or `\$` is preserved cleanly.)
  */
 function parseParagraphSegments(para) {
   const segs = [];
   const regex = /\$([^$]+)\$/g;
   let lastIdx = 0;
   let m;
+  const cleanStrayDollar = (txt) =>
+    txt
+      .replace(/\\\$/g, '\uE000')
+      .replace(/\$(?!\d)/g, '')
+      .replace(/\uE000/g, '$');
+
   while ((m = regex.exec(para)) !== null) {
     if (m.index > lastIdx) {
-      segs.push({ type: 'text', value: para.slice(lastIdx, m.index) });
+      const cleaned = cleanStrayDollar(para.slice(lastIdx, m.index));
+      if (cleaned) segs.push({ type: 'text', value: cleaned });
     }
-    segs.push({ type: 'math', value: m[1] });
+    const mathVal = m[1].trim();
+    if (mathVal) segs.push({ type: 'math', value: mathVal });
     lastIdx = regex.lastIndex;
   }
   if (lastIdx < para.length) {
-    segs.push({ type: 'text', value: para.slice(lastIdx) });
+    const cleaned = cleanStrayDollar(para.slice(lastIdx));
+    if (cleaned) segs.push({ type: 'text', value: cleaned });
   }
   return segs;
 }
@@ -129,15 +140,17 @@ function parseParagraphSegments(para) {
 /**
  * Normalize text pasted directly from Doubao, ChatGPT, DeepSeek, or DaxueSouti (大学搜题酱):
  * - Converts \(...\) -> $...$ and \[...\] -> $$...$$
- * - Unwraps \begin{aligned}...\end{aligned} cleanly (collapsing inner newlines!)
+ * - Collapses multiline $$ ... $$ blocks cleanly (no stray empty $$ lines!)
+ * - Unwraps \begin{aligned}...\end{aligned} cleanly (absorbing any outer $$ or \[ \])
  * - Auto-detects BARE LaTeX (Doubao mobile copies formulas WITHOUT $ or \[ delimiters!)
  * - Strips Markdown headings (###), bold (**), inline code (`), horizontal rules (---)
  */
 export function normalizeAiAnswerText(raw) {
   let s = (raw || '').replace(/\r\n/g, '\n');
 
-  // 1. Unwrap multiline LaTeX environments (aligned, cases, pmatrix, bmatrix, equation, split, etc.)
-  s = s.replace(/\\begin\{(?:aligned|align\*?|gathered|gather\*?|equation\*?|split)\}([\s\S]*?)\\end\{(?:aligned|align\*?|gathered|gather\*?|equation\*?|split)\}/g, (_, body) => {
+  // 1. Unwrap multiline LaTeX environments (aligned, align*, gathered, equation*, split)
+  //    Also absorb optional surrounding $$...$$ or \[...\] so no stray empty $$ lines remain!
+  s = s.replace(/(?:\$\$|\\\[)?\s*\\begin\{(?:aligned|align\*?|gathered|gather\*?|equation\*?|split)\}([\s\S]*?)\\end\{(?:aligned|align\*?|gathered|gather\*?|equation\*?|split)\}\s*(?:\$\$|\\\])?/g, (_, body) => {
     return body
       .split('\\\\')
       .map((line) => line.replace(/[\r\n]+/g, ' ').replace(/&/g, ' ').replace(/\\displaystyle\s*/g, '').replace(/\s+/g, ' ').trim())
@@ -159,28 +172,36 @@ export function normalizeAiAnswerText(raw) {
     return clean ? `\n$$${clean}$$\n` : '';
   });
 
+  // 2b. Collapse multiline $$ ... $$ blocks into single-line $$ ... $$
+  s = s.replace(/\$\$([\s\S]*?)\$\$/g, (_, inner) => {
+    const clean = inner.replace(/[\r\n]+/g, ' ').replace(/\\displaystyle\s*/g, '').replace(/\s+/g, ' ').trim();
+    return clean ? `\n$$${clean}$$\n` : '';
+  });
+
   // 3. Convert \( ... \) to inline $ ... $
   s = s.replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => {
     const clean = inner.replace(/\n+/g, ' ').replace(/\\displaystyle\s*/g, '').trim();
     return clean ? `$${clean}$` : '';
   });
 
-  // 4. Clean common Markdown artifacts from AI answers
+  // 4. Clean common Markdown artifacts from AI answers & any stray empty $ lines
   s = s
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^\s*[-*_]{3,}\s*$/gm, '')
+    .replace(/^\s*\$+\s*$/gm, '')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/__(.+?)__/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/^\s*[-*•]\s+/gm, '· ')
-    .replace(/\\displaystyle\s*/g, '');
+    .replace(/\\displaystyle\s*/g, '')
+    .replace(/\${3,}/g, '$$');
 
   // 5. Auto-wrap BARE LaTeX copied from Doubao mobile (which strips $ and \[ delimiters!)
   const lines = s.split('\n').map((rawLine) => {
     const line = rawLine.trim();
     if (!line || line.startsWith('[img:')) return rawLine;
     // Already a display-math $$...$$ line -> leave untouched (do NOT split on $ and double-wrap!)
-    if (/^\$\$[\s\S]*\$\$$/.test(line)) return rawLine;
+    if (/^\$\$[^$]+\$\$$/.test(line)) return rawLine;
 
     const hasLatexCmd = /\\[a-zA-Z]+/.test(line);
     const hasMathScript = /[a-zA-Z0-9)\]}][_^][a-zA-Z0-9{\\-]/.test(line);
@@ -193,9 +214,14 @@ export function normalizeAiAnswerText(raw) {
       return `$$${line}$$`;
     }
 
-    // Case B: 行内混排（可能已经有 $...$ 片段）
+    // Case B: 行内混排（先将行内残留的 $$...$$ 降级为单 $...$，避免 split('$') 错位产生 $$$）
+    const safeLine = line.replace(/\$\$([^$]+)\$\$/g, '$$$1$$');
     // 按 $ 切开，只处理「数学定界符之外」的片段，避免把已有公式包第二次
-    const parts = line.split('$');
+    const parts = safeLine.split('$');
+    // 如果 $ 数量是奇数（未闭合），不按 $ 切分，直接清理孤立 $ 避免错位
+    if (parts.length % 2 === 0) {
+      return safeLine.replace(/\$(?!\d)/g, '');
+    }
     const rebuilt = parts.map((seg, idx) => {
       if (idx % 2 === 1) return seg;           // 已有 $...$ 内部，原样保留
       if (!seg) return seg;
