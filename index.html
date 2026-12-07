@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RealInk — Photo-Realistic Handwritten Document Synthesizer</title>
-  <link rel="stylesheet" href="./src/style.css?v=20261206b" />
+  <link rel="stylesheet" href="./src/style.css?v=20261207a" />
 </head>
 <body>
   <div class="app-shell">
@@ -13,7 +13,7 @@
       <div class="brand">
         <div class="brand-logo">✒️</div>
         <div>
-          <div class="brand-title">RealInk <span class="badge">v1.0</span></div>
+          <div class="brand-title">RealInk <span class="badge">v1.2</span></div>
           <div class="brand-sub">实拍级手写文档物理合成引擎 · Photo-Realistic Handwriting Studio</div>
         </div>
       </div>
@@ -21,8 +21,9 @@
       <div class="topbar-actions">
         <button id="btnRandomSeed" class="btn btn-ghost" title="重新生成随机字迹抖动与涂改位置">🎲 换一批字迹</button>
         <button id="btnCompare" class="btn btn-ghost" title="按住对比空白底图">👁️ 对比底图</button>
-        <button id="btnToggleGrid" class="btn btn-ghost active" title="显示/隐藏四点透视与横线标定网格">📐 透视网格</button>
+        <button id="btnToggleGrid" class="btn btn-ghost" title="显示/隐藏四点透视与横线标定网格">📐 透视网格</button>
         <div class="divider-v"></div>
+        <button id="btnCopyCurrent" class="btn btn-secondary" title="将当前页手写图直接复制到剪贴板，方便粘贴到微信/QQ/Word">📋 复制图片</button>
         <button id="btnExportCurrent" class="btn btn-secondary">⬇️ 当前页 JPG</button>
         <button id="btnExportPdf" class="btn btn-primary">📄 导出多页 PDF</button>
         <button id="btnExportAll" class="btn btn-secondary">📦 全部 JPG</button>
@@ -41,14 +42,16 @@
               <input id="fileDocInput" type="file" accept=".txt,.md,.docx" hidden />
               <label class="btn-mini btn-accent" for="fileDiagramInput" title="上传白底电路图/波形图/草图，自动转为同款墨水透视贴合">📐插图</label>
               <input id="fileDiagramInput" type="file" accept="image/*" hidden />
-              <button id="btnSampleEng" class="btn-mini" title="加载工科 LaTeX 公式范文">工科公式</button>
+              <button id="btnSampleEng" class="btn-mini" title="加载工科 LaTeX 公式范文">工科</button>
               <button id="btnSampleCN" class="btn-mini">中文</button>
               <button id="btnSampleEN" class="btn-mini">EN</button>
+              <button id="btnClearText" class="btn-mini" title="清空当前输入内容">清空</button>
             </div>
           </div>
-          <textarea id="textInput" spellcheck="false" placeholder="在这里粘贴你的文章、笔记或心得体会...&#10;第一行可作为标题，第二行可作为副标题（可在右侧开关）。"></textarea>
+          <textarea id="textInput" spellcheck="false" placeholder="在这里粘贴你的文章、笔记或心得体会...&#10;第一行可作为标题，第二行可作为副标题（可在右侧开关）。支持刷新自动保存草稿。"></textarea>
           <div class="meta-bar">
             <span id="charCount">0 字</span>
+            <span id="draftStatus" class="draft-status">已自动保存</span>
             <span id="pageInfo">共 1 页</span>
           </div>
         </section>
@@ -66,6 +69,12 @@
           <div id="personalStatus" class="personal-status hidden">
             <span id="personalStatusText">已启用我的亲笔字库 (0/48 字)</span>
             <label><input id="ctrlUsePersonal" type="checkbox" checked /> 启用</label>
+          </div>
+          <div class="font-filter-row" id="fontFilterRow">
+            <button class="filter-pill active" data-cat="all">全部</button>
+            <button class="filter-pill" data-cat="cn">中文日常</button>
+            <button class="filter-pill" data-cat="calli">行楷毛笔</button>
+            <button class="filter-pill" data-cat="en">英文公式</button>
           </div>
           <div class="font-drop-hint" id="fontDropZone">
             单选切换字体，或点「🔀混合字体」多选混排，或拖拽 <code>.ttf</code> 到此处
@@ -154,6 +163,12 @@
           <div class="card-header">
             <h3>✨ 以假乱真物理引擎</h3>
           </div>
+          <div class="preset-grid" id="stylePresets">
+            <button class="preset-btn active" data-preset="daily">🖊️ 日常笔记</button>
+            <button class="preset-btn" data-preset="neat">🎓 学霸工整</button>
+            <button class="preset-btn" data-preset="rush">⚡ 赶工微潦草</button>
+            <button class="preset-btn" data-preset="scan">📄 清晰扫描</button>
+          </div>
           <div class="control-group">
             <label>笔画有机变形 (去字库感) <span id="valWarp">1.2x</span></label>
             <input id="ctrlWarp" type="range" min="0" max="20" value="12" />
@@ -230,11 +245,12 @@
     </div>
   </div>
 
-  <script type="module" src="./src/app.js?v=20261206l"></script>
+  <script type="module" src="./src/app.js?v=20261207a"></script>
   <script>
-    // 极简访问统计：每天每设备记一次，只发随机 ID，不含任何个人信息
+    // 极简访问统计：仅在同源 HTTP 站发送，避免 HTTPS 站点出现 Mixed-Content 控制台报错
     (function () {
       try {
+        if (location.protocol !== 'http:') return;
         var KEY = 'realink_vid';
         var vid = localStorage.getItem(KEY);
         if (!vid) {
@@ -245,7 +261,7 @@
         var seen = 'realink_hit_' + day;
         if (sessionStorage.getItem(seen)) return;
         sessionStorage.setItem(seen, '1');
-        fetch('http://8.137.101.90/hit', {
+        fetch(location.origin + '/hit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: vid, ref: document.referrer || '' }),

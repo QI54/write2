@@ -373,6 +373,72 @@ html, body {
   width: 100%;
   height: 100%;
   cursor: crosshair;
+  pointer-events: none;
+}
+#overlayCanvas.grid-active {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.draft-status {
+  color: var(--green);
+  opacity: 0.85;
+}
+
+.font-filter-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.filter-pill {
+  flex: 1;
+  min-width: 58px;
+  background: #121722;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.filter-pill:hover {
+  border-color: #475b80;
+  color: var(--text);
+}
+.filter-pill.active {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: var(--accent);
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.preset-btn {
+  background: #121722;
+  border: 1px solid var(--border);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: 0.15s;
+  text-align: center;
+}
+.preset-btn:hover {
+  border-color: #475b80;
+  background: #182030;
+}
+.preset-btn.active {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+  font-weight: 600;
 }
 
 .render-toast {

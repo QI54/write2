@@ -7,7 +7,7 @@ import {
   solveHomography,
   mapPoint,
   setMathHandFonts,
-} from './engine.js?v=1.3.10';
+} from './engine.js?v=20261207a';
 import { exportCanvasesToPdf } from './pdfExport.js';
 import {
   GRID_COLS,
@@ -20,35 +20,44 @@ import {
   clearPersonalGlyphs,
 } from './personalFont.js';
 
+const DRAFT_STORAGE_KEY = 'realink_draft_v1';
+
+const STYLE_PRESETS = {
+  daily: { organicWarp: 0.0, jitter: 1.0, mistakeRate: 1.4, inkDensity: 86, blur: 0.24, dryInk: 10, inkRgb: [48, 50, 56] },
+  neat:  { organicWarp: 0.0, jitter: 0.5, mistakeRate: 0.0, inkDensity: 90, blur: 0.18, dryInk: 4,  inkRgb: [38, 52, 82] },
+  rush:  { organicWarp: 0.6, jitter: 1.5, mistakeRate: 2.6, inkDensity: 82, blur: 0.30, dryInk: 18, inkRgb: [58, 58, 62] },
+  scan:  { organicWarp: 0.0, jitter: 0.7, mistakeRate: 0.4, inkDensity: 95, blur: 0.10, dryInk: 3,  inkRgb: [32, 34, 38] },
+};
+
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
-  { id: 'LongCang', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
-  { id: 'JasonHandwriting1', name: '清松手写 1 号 (自然中性笔)', tag: '大学生日常 · 强推', file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false },
-  { id: 'ChenYuluoyan', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '清秀连笔 · 龙藏兜底', file: './public/fonts/ChenYuluoyan-2.0-Thin.ttf', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false },
-  { id: 'JasonHandwriting2', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false },
-  { id: 'JasonHandwriting3', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false },
-  { id: 'JasonHandwriting4', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
-  { id: 'JasonHandwriting5', name: '清松手写 5 号 (轻快行楷)', tag: '流畅硬笔 · 推荐', file: './public/fonts/JasonHandwriting5-Regular.woff2', sample: '千里之行始于足下，厚积薄发', loaded: false },
-  { id: 'NaikaiFont', name: '内海手写体 (Naikai)', tag: '清秀极速 · 2MB', file: './public/fonts/NaikaiFont-Regular-Lite.woff2', sample: '结构清秀自然，手机端秒速加载', loaded: false },
-  { id: 'BoleHandwriting', name: '伯乐手写体 (Bole)', tag: '中性笔手写 · 强推', file: './public/fonts/Bole-Handwriting.ttf', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
-  { id: 'KleeOne', name: '克莱硬笔 (Klee One)', tag: '学霸硬笔手写', file: './public/fonts/KleeOne-Regular.ttf', sample: '自动控制原理与电路分析作业 123', loaded: false },
-  { id: 'LXGWWenKai', name: '霞鹜文楷 (LXGW WenKai)', tag: '清秀工整', file: './public/fonts/LXGWWenKai-Regular.ttf', sample: '清风徐来，水波不兴，字迹清秀', loaded: false },
-  { id: 'ZhiMangXing', name: '芝麻行书 (Zhi Mang Xing)', tag: '潇洒行书', file: './public/fonts/ZhiMangXing-Regular.ttf', sample: '落霞与孤鹜齐飞，秋水共长天一色', loaded: false },
-  { id: 'MaShanZheng', name: '马善政楷书 (Ma Shan Zheng)', tag: '大气笔锋', file: './public/fonts/MaShanZheng-Regular.ttf', sample: '千里之行，始于足下，厚积薄发', loaded: false },
-  { id: 'LiuJianMaoCao', name: '流江毛草 (Liu Jian Mao Cao)', tag: '狂放草书', file: './public/fonts/LiuJianMaoCao-Regular.ttf', sample: '飞流直下三千尺，疑是银河落九天', loaded: false },
-  { id: 'Caveat', name: 'Caveat', tag: '公式/英文 · 强推', file: './public/fonts/Caveat-Regular.ttf', sample: 'P(X=k) = λ^k e^(-λ) / k!  123', loaded: false },
-  { id: 'Kalam', name: 'Kalam', tag: '公式/英文 · 圆珠笔', file: './public/fonts/Kalam-Regular.ttf', sample: 'f(x) = ∫ sin(x) dx + C  2026', loaded: false },
-  { id: 'Handlee', name: 'Handlee', tag: '公式/英文 · 中性笔', file: './public/fonts/Handlee-Regular.ttf', sample: 'x₁, x₂, ..., x₆  k = 0, 1, 2', loaded: false },
-  { id: 'PatrickHand', name: 'Patrick Hand', tag: '公式/英文 · 工整笔记', file: './public/fonts/PatrickHand-Regular.ttf', sample: 'Clean student math & notes 123', loaded: false },
-  { id: 'ArchitectsDaughter', name: 'Architects Daughter', tag: '公式/英文 · 理工硬笔', file: './public/fonts/ArchitectsDaughter-Regular.ttf', sample: 'E = mc²  V = IR  f = 1/(2πRC)', loaded: false },
-  { id: 'NothingYouCouldDo', name: 'Nothing You Could Do', tag: '公式/英文 · 自然斜体', file: './public/fonts/NothingYouCouldDo-Regular.ttf', sample: 'lim (x→0) sin(x)/x = 1', loaded: false },
-  { id: 'BadScript', name: 'Bad Script', tag: '公式/英文 · 手写斜体', file: './public/fonts/BadScript-Regular.ttf', sample: 'Natural slanted math handwriting', loaded: false },
-  { id: 'ReenieBeanie', name: 'Reenie Beanie', tag: '公式/英文 · 轻快草写', file: './public/fonts/ReenieBeanie-Regular.ttf', sample: 'Quick ballpoint draft notes 012', loaded: false },
-  { id: 'MarckScript', name: 'Marck Script', tag: '公式/英文 · 流畅手写', file: './public/fonts/MarckScript-Regular.ttf', sample: 'Smooth pen formula strokes', loaded: false },
-  { id: 'Schoolbell', name: 'Schoolbell', tag: '公式/英文 · 课堂手写', file: './public/fonts/Schoolbell-Regular.ttf', sample: 'Classroom notebook 123456', loaded: false },
-  { id: 'GloriaHallelujah', name: 'Gloria Hallelujah', tag: '公式/英文 · 随性手写', file: './public/fonts/GloriaHallelujah-Regular.ttf', sample: 'Casual pen lettering ABC 789', loaded: false },
-  { id: 'IndieFlower', name: 'Indie Flower', tag: 'English · Casual', file: './public/fonts/IndieFlower-Regular.ttf', sample: 'Dear friend, writing you a real letter', loaded: false },
-  { id: 'HomemadeApple', name: 'Homemade Apple', tag: 'English · Cursive', file: './public/fonts/HomemadeApple-Regular.ttf', sample: 'Yours sincerely, RealInk Studio', loaded: false },
+  { id: 'LongCang', cat: 'cn', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
+  { id: 'JasonHandwriting1', cat: 'cn', name: '清松手写 1 号 (自然中性笔)', tag: '大学生日常 · 强推', file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false },
+  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '清秀连笔 · 龙藏兜底', file: './public/fonts/ChenYuluoyan-2.0-Thin.ttf', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false },
+  { id: 'JasonHandwriting2', cat: 'cn', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false },
+  { id: 'JasonHandwriting3', cat: 'cn', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false },
+  { id: 'JasonHandwriting4', cat: 'cn', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
+  { id: 'JasonHandwriting5', cat: 'cn', name: '清松手写 5 号 (轻快行楷)', tag: '流畅硬笔 · 推荐', file: './public/fonts/JasonHandwriting5-Regular.woff2', sample: '千里之行始于足下，厚积薄发', loaded: false },
+  { id: 'NaikaiFont', cat: 'cn', name: '内海手写体 (Naikai)', tag: '清秀极速 · 2MB', file: './public/fonts/NaikaiFont-Regular-Lite.woff2', sample: '结构清秀自然，手机端秒速加载', loaded: false },
+  { id: 'BoleHandwriting', cat: 'cn', name: '伯乐手写体 (Bole)', tag: '中性笔手写 · 强推', file: './public/fonts/Bole-Handwriting.ttf', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
+  { id: 'KleeOne', cat: 'cn', name: '克莱硬笔 (Klee One)', tag: '学霸硬笔手写', file: './public/fonts/KleeOne-Regular.ttf', sample: '自动控制原理与电路分析作业 123', loaded: false },
+  { id: 'LXGWWenKai', cat: 'cn', name: '霞鹜文楷 (LXGW WenKai)', tag: '清秀工整', file: './public/fonts/LXGWWenKai-Regular.ttf', sample: '清风徐来，水波不兴，字迹清秀', loaded: false },
+  { id: 'ZhiMangXing', cat: 'calli', name: '芝麻行书 (Zhi Mang Xing)', tag: '潇洒行书', file: './public/fonts/ZhiMangXing-Regular.ttf', sample: '落霞与孤鹜齐飞，秋水共长天一色', loaded: false },
+  { id: 'MaShanZheng', cat: 'calli', name: '马善政楷书 (Ma Shan Zheng)', tag: '大气笔锋', file: './public/fonts/MaShanZheng-Regular.ttf', sample: '千里之行，始于足下，厚积薄发', loaded: false },
+  { id: 'LiuJianMaoCao', cat: 'calli', name: '流江毛草 (Liu Jian Mao Cao)', tag: '狂放草书', file: './public/fonts/LiuJianMaoCao-Regular.ttf', sample: '飞流直下三千尺，疑是银河落九天', loaded: false },
+  { id: 'Caveat', cat: 'en', name: 'Caveat', tag: '公式/英文 · 强推', file: './public/fonts/Caveat-Regular.ttf', sample: 'P(X=k) = λ^k e^(-λ) / k!  123', loaded: false },
+  { id: 'Kalam', cat: 'en', name: 'Kalam', tag: '公式/英文 · 圆珠笔', file: './public/fonts/Kalam-Regular.ttf', sample: 'f(x) = ∫ sin(x) dx + C  2026', loaded: false },
+  { id: 'Handlee', cat: 'en', name: 'Handlee', tag: '公式/英文 · 中性笔', file: './public/fonts/Handlee-Regular.ttf', sample: 'x₁, x₂, ..., x₆  k = 0, 1, 2', loaded: false },
+  { id: 'PatrickHand', cat: 'en', name: 'Patrick Hand', tag: '公式/英文 · 工整笔记', file: './public/fonts/PatrickHand-Regular.ttf', sample: 'Clean student math & notes 123', loaded: false },
+  { id: 'ArchitectsDaughter', cat: 'en', name: 'Architects Daughter', tag: '公式/英文 · 理工硬笔', file: './public/fonts/ArchitectsDaughter-Regular.ttf', sample: 'E = mc²  V = IR  f = 1/(2πRC)', loaded: false },
+  { id: 'NothingYouCouldDo', cat: 'en', name: 'Nothing You Could Do', tag: '公式/英文 · 自然斜体', file: './public/fonts/NothingYouCouldDo-Regular.ttf', sample: 'lim (x→0) sin(x)/x = 1', loaded: false },
+  { id: 'BadScript', cat: 'en', name: 'Bad Script', tag: '公式/英文 · 手写斜体', file: './public/fonts/BadScript-Regular.ttf', sample: 'Natural slanted math handwriting', loaded: false },
+  { id: 'ReenieBeanie', cat: 'en', name: 'Reenie Beanie', tag: '公式/英文 · 轻快草写', file: './public/fonts/ReenieBeanie-Regular.ttf', sample: 'Quick ballpoint draft notes 012', loaded: false },
+  { id: 'MarckScript', cat: 'en', name: 'Marck Script', tag: '公式/英文 · 流畅手写', file: './public/fonts/MarckScript-Regular.ttf', sample: 'Smooth pen formula strokes', loaded: false },
+  { id: 'Schoolbell', cat: 'en', name: 'Schoolbell', tag: '公式/英文 · 课堂手写', file: './public/fonts/Schoolbell-Regular.ttf', sample: 'Classroom notebook 123456', loaded: false },
+  { id: 'GloriaHallelujah', cat: 'en', name: 'Gloria Hallelujah', tag: '公式/英文 · 随性手写', file: './public/fonts/GloriaHallelujah-Regular.ttf', sample: 'Casual pen lettering ABC 789', loaded: false },
+  { id: 'IndieFlower', cat: 'en', name: 'Indie Flower', tag: 'English · Casual', file: './public/fonts/IndieFlower-Regular.ttf', sample: 'Dear friend, writing you a real letter', loaded: false },
+  { id: 'HomemadeApple', cat: 'en', name: 'Homemade Apple', tag: 'English · Cursive', file: './public/fonts/HomemadeApple-Regular.ttf', sample: 'Yours sincerely, RealInk Studio', loaded: false },
 ];
 
 // Casual student handwriting pool auto-preloaded in background (~460KB total) — avoids stiff print-like fonts!
@@ -138,6 +147,7 @@ Even mathematical formulas like $E = mc^2$ or $\\int_0^\\infty e^{-x^2} dx = \\f
 
 const state = {
   fonts: BUILTIN_FONTS.map((f) => ({ ...f })),
+  fontFilter: 'all',
   activeFontId: 'LongCang',
   templates: [...BUILTIN_TEMPLATES],
   activeTemplateId: 'generic-letter',
@@ -179,8 +189,10 @@ const state = {
 const els = {
   textInput: document.getElementById('textInput'),
   charCount: document.getElementById('charCount'),
+  draftStatus: document.getElementById('draftStatus'),
   pageInfo: document.getElementById('pageInfo'),
   fontList: document.getElementById('fontList'),
+  fontFilterRow: document.getElementById('fontFilterRow'),
   fontDropZone: document.getElementById('fontDropZone'),
   fileFontInput: document.getElementById('fileFontInput'),
   fileDocInput: document.getElementById('fileDocInput'),
@@ -197,6 +209,7 @@ const els = {
   btnToggleGrid: document.getElementById('btnToggleGrid'),
   btnCompare: document.getElementById('btnCompare'),
   btnRandomSeed: document.getElementById('btnRandomSeed'),
+  btnCopyCurrent: document.getElementById('btnCopyCurrent'),
   btnExportCurrent: document.getElementById('btnExportCurrent'),
   btnExportPdf: document.getElementById('btnExportPdf'),
   btnExportAll: document.getElementById('btnExportAll'),
@@ -204,6 +217,7 @@ const els = {
   btnSampleEng: document.getElementById('btnSampleEng'),
   btnSampleCN: document.getElementById('btnSampleCN'),
   btnSampleEN: document.getElementById('btnSampleEN'),
+  btnClearText: document.getElementById('btnClearText'),
   btnMixMode: document.getElementById('btnMixMode'),
   btnPersonalFont: document.getElementById('btnPersonalFont'),
   personalStatus: document.getElementById('personalStatus'),
@@ -222,9 +236,53 @@ const els = {
 };
 
 let renderTimer = null;
+let saveDraftTimer = null;
 function scheduleRender(delay = 80) {
   clearTimeout(renderTimer);
   renderTimer = setTimeout(renderNow, delay);
+  scheduleSaveDraft();
+}
+
+function scheduleSaveDraft() {
+  clearTimeout(saveDraftTimer);
+  saveDraftTimer = setTimeout(() => {
+    try {
+      const payload = {
+        text: els.textInput.value || '',
+        activeFontId: state.activeFontId,
+        activeTemplateId: state.activeTemplateId,
+        opts: {
+          fontSize: state.opts.fontSize,
+          numRows: state.opts.numRows,
+          baselineShift: state.opts.baselineShift,
+          arch: state.opts.arch,
+          hasTitle: state.opts.hasTitle,
+          indent: state.opts.indent,
+          organicWarp: state.opts.organicWarp,
+          jitter: state.opts.jitter,
+          mistakeRate: state.opts.mistakeRate,
+          inkDensity: state.opts.inkDensity,
+          blur: state.opts.blur,
+          dryInk: state.opts.dryInk,
+          inkRgb: state.opts.inkRgb,
+          pageVariation: state.opts.pageVariation,
+          showPageNum: state.opts.showPageNum,
+        },
+      };
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
+      if (els.draftStatus) els.draftStatus.textContent = '已自动保存';
+    } catch {}
+  }, 450);
+}
+
+function loadSavedDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 // Lazy-load a font on demand
@@ -284,6 +342,7 @@ function renderFontList() {
   els.fontList.innerHTML = '';
   for (const f of state.fonts) {
     const isSelected = state.opts.mixMode ? state.opts.mixFonts.includes(f.id) : f.id === state.activeFontId;
+    if (state.fontFilter !== 'all' && !isSelected && f.cat && f.cat !== state.fontFilter) continue;
     const div = document.createElement('div');
     div.className = 'font-item' + (isSelected ? ' active' : '');
     const statusBadge = f.loaded ? (state.opts.mixMode && isSelected ? '✓ 已参与混排' : f.tag) : `${f.tag} · 点击加载`;
@@ -350,7 +409,19 @@ function loadImage(src) {
   });
 }
 
-async function selectTemplate(tplId) {
+function syncGridOverlayState() {
+  els.btnToggleGrid.classList.toggle('active', state.showGrid);
+  els.overlayCanvas.classList.toggle('grid-active', state.showGrid);
+}
+
+function syncInkSwatchFromState() {
+  const target = (state.opts.inkRgb || [14, 15, 19]).join(',');
+  document.querySelectorAll('#inkSwatches .swatch').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.rgb === target);
+  });
+}
+
+async function selectTemplate(tplId, { skipSave = false } = {}) {
   const tpl = state.templates.find((t) => t.id === tplId);
   if (!tpl) return;
   state.activeTemplateId = tpl.id;
@@ -369,6 +440,7 @@ async function selectTemplate(tplId) {
 
   relayout();
   renderNow();
+  if (!skipSave) scheduleSaveDraft();
 }
 
 async function handleCustomBgUpload(file) {
@@ -395,7 +467,7 @@ async function handleCustomBgUpload(file) {
   };
   state.templates.unshift(tpl);
   state.showGrid = true;
-  els.btnToggleGrid.classList.add('active');
+  syncGridOverlayState();
   await selectTemplate(id);
 }
 
@@ -710,10 +782,48 @@ function bindControls() {
     });
   });
 
+  if (els.fontFilterRow) {
+    els.fontFilterRow.querySelectorAll('.filter-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        els.fontFilterRow.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.fontFilter = pill.dataset.cat || 'all';
+        renderFontList();
+      });
+    });
+  }
+
+  document.querySelectorAll('#stylePresets .preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = STYLE_PRESETS[btn.dataset.preset];
+      if (!preset) return;
+      document.querySelectorAll('#stylePresets .preset-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      Object.assign(state.opts, preset);
+      if (preset.inkRgb) state.opts.inkRgb = [...preset.inkRgb];
+      syncInkSwatchFromState();
+      syncControlsFromState();
+      relayout();
+      scheduleRender(20);
+    });
+  });
+
   els.textInput.addEventListener('input', () => {
+    if (els.draftStatus) els.draftStatus.textContent = '保存中...';
     relayout();
     scheduleRender(120);
   });
+
+  if (els.btnClearText) {
+    els.btnClearText.addEventListener('click', () => {
+      els.textInput.value = '';
+      state.currentPage = 0;
+      if (els.draftStatus) els.draftStatus.textContent = '保存中...';
+      relayout();
+      scheduleRender(20);
+      els.textInput.focus();
+    });
+  }
 
   els.btnSampleEng.addEventListener('click', () => {
     els.textInput.value = SAMPLE_ENG;
@@ -776,7 +886,7 @@ function bindControls() {
 
   els.btnToggleGrid.addEventListener('click', () => {
     state.showGrid = !state.showGrid;
-    els.btnToggleGrid.classList.toggle('active', state.showGrid);
+    syncGridOverlayState();
     drawOverlay();
   });
 
@@ -815,6 +925,32 @@ function bindControls() {
     }
   });
 
+  if (els.btnCopyCurrent) {
+    els.btnCopyCurrent.addEventListener('click', async () => {
+      if (!state.renderedCanvas) return;
+      const origText = els.btnCopyCurrent.textContent;
+      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+        alert('当前浏览器或非 HTTPS 环境不支持直接复制图片，请点击“导出当前页”。');
+        return;
+      }
+      els.btnCopyCurrent.disabled = true;
+      try {
+        const blob = await new Promise((resolve) => state.renderedCanvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('生成图片失败');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        els.btnCopyCurrent.textContent = '✅ 已复制';
+        setTimeout(() => {
+          els.btnCopyCurrent.textContent = origText;
+        }, 1800);
+      } catch {
+        alert('复制图片失败（可能被浏览器权限拦截），请点击“导出当前页”。');
+        els.btnCopyCurrent.textContent = origText;
+      } finally {
+        els.btnCopyCurrent.disabled = false;
+      }
+    });
+  }
+
   els.btnExportCurrent.addEventListener('click', () => {
     if (!state.renderedCanvas) return;
     downloadCanvas(state.renderedCanvas, `RealInk_Page_${state.currentPage + 1}.jpg`);
@@ -824,10 +960,12 @@ function bindControls() {
   els.btnExportPdf.addEventListener('click', async () => {
     if (!state.bgImage) return;
     els.btnExportPdf.disabled = true;
-    els.btnExportPdf.textContent = '⏳ 生成 PDF...';
+    const total = state.pages.length;
     try {
       const canvases = [];
-      for (let i = 0; i < state.pages.length; i++) {
+      for (let i = 0; i < total; i++) {
+        els.btnExportPdf.textContent = `⏳ 渲染 PDF (${i + 1}/${total})...`;
+        await new Promise((r) => requestAnimationFrame(r));
         canvases.push(
           renderHandwrittenPage({
             bgImage: state.bgImage,
@@ -841,7 +979,9 @@ function bindControls() {
           })
         );
       }
-      await exportCanvasesToPdf(canvases, `RealInk_${state.pages.length}Pages.pdf`);
+      els.btnExportPdf.textContent = '⏳ 打包 PDF...';
+      await new Promise((r) => requestAnimationFrame(r));
+      await exportCanvasesToPdf(canvases, `RealInk_${total}Pages.pdf`);
     } finally {
       els.btnExportPdf.disabled = false;
       els.btnExportPdf.textContent = '📄 导出多页 PDF';
@@ -907,16 +1047,18 @@ function bindControls() {
 
     state.corners = [inset(tl), inset(tr), inset(br), inset(bl)];
     state.showGrid = true;
-    els.btnToggleGrid.classList.add('active');
+    syncGridOverlayState();
     renderNow();
   });
 
   els.btnExportAll.addEventListener('click', async () => {
     if (!state.bgImage) return;
     els.btnExportAll.disabled = true;
-    els.btnExportAll.textContent = '⏳ 正在渲染全部页...';
+    const total = state.pages.length;
     try {
-      for (let i = 0; i < state.pages.length; i++) {
+      for (let i = 0; i < total; i++) {
+        els.btnExportAll.textContent = `⏳ 导出 JPG (${i + 1}/${total})...`;
+        await new Promise((r) => requestAnimationFrame(r));
         const out = renderHandwrittenPage({
           bgImage: state.bgImage,
           pageLines: state.pages[i],
@@ -1099,11 +1241,13 @@ function downloadCanvas(canvas, filename) {
 }
 
 async function init() {
-  // Default to the classic Chinese photorealistic essay + LongCang gel-pen settings (identical to the viral photo!)
-  els.textInput.value = SAMPLE_CN;
+  const draft = loadSavedDraft();
+
+  // Restore saved draft or default to classic Chinese photorealistic essay
+  els.textInput.value = draft && typeof draft.text === 'string' ? draft.text : SAMPLE_CN;
   state.opts.indent = true;
   state.showGrid = false;
-  els.btnToggleGrid.classList.remove('active');
+  syncGridOverlayState();
 
   bindControls();
   renderTemplateList();
@@ -1113,10 +1257,47 @@ async function init() {
   state.personalGlyphs = await loadPersonalGlyphs();
   if (state._updatePersonalStatusUI) state._updatePersonalStatusUI();
 
-  // Lazy-load ONLY the default font on startup (instant load!)
+  // Always load default CJK fallback font first, plus restored font if different
   await ensureFontLoaded(state.fonts[0]);
+  if (draft && draft.activeFontId && draft.activeFontId !== state.fonts[0].id) {
+    const savedFont = state.fonts.find((f) => f.id === draft.activeFontId);
+    if (savedFont && (await ensureFontLoaded(savedFont))) {
+      state.activeFontId = savedFont.id;
+      state.opts.fontFamily = savedFont.id;
+      state.opts.mixFonts = [savedFont.id];
+    }
+  }
   renderFontList();
-  await selectTemplate('generic-letter');
+
+  const initTplId =
+    draft && draft.activeTemplateId && state.templates.some((t) => t.id === draft.activeTemplateId)
+      ? draft.activeTemplateId
+      : 'generic-letter';
+  await selectTemplate(initTplId, { skipSave: true });
+
+  // Re-apply saved draft physics/layout parameters on top of template defaults
+  if (draft && draft.opts && typeof draft.opts === 'object') {
+    const allowedKeys = [
+      'fontSize', 'numRows', 'baselineShift', 'arch', 'hasTitle', 'indent',
+      'organicWarp', 'jitter', 'mistakeRate', 'inkDensity', 'blur', 'dryInk',
+      'pageVariation', 'showPageNum',
+    ];
+    for (const k of allowedKeys) {
+      if (draft.opts[k] !== undefined && draft.opts[k] !== null) {
+        state.opts[k] = draft.opts[k];
+      }
+    }
+    if (Array.isArray(draft.opts.inkRgb) && draft.opts.inkRgb.length === 3) {
+      state.opts.inkRgb = draft.opts.inkRgb.map(Number);
+    }
+    syncInkSwatchFromState();
+    syncControlsFromState();
+    relayout();
+    renderNow();
+    if (els.draftStatus) els.draftStatus.textContent = '已恢复上次草稿';
+  } else {
+    syncInkSwatchFromState();
+  }
 
   // Silently preload the lightweight 6-font Plotter Math Handwriting Pool (~310KB total)
   // so formulas immediately render with authentic multi-font handwritten letters & digits!

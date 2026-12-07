@@ -18,13 +18,18 @@ export const CANVAS_W = 2200;
 export const CANVAS_H = 2800;
 
 const NO_LINE_START = new Set('，。、；：！？）》】”’…,.!?;:)');
+const NO_LINE_END = new Set('（《【“‘([');
 const NARROW_PUNCT = new Set('，。、；：！？,.!?;:');
 const QUOTE_PUNCT = new Set('“”‘’"\'');
 const HALF_CHARS = /^[0-9a-zA-Z\-_\/%+@#&*()\[\]]$/;
 const COMMON_SLIP_CHARS = '的是一在了不有和人这中大为上个国我以要他时来用们生到作地于出就分对成会可主发年动同工也能下过子说产种面而方后多定行学法所民得经十三之进着等部度家电力里如水化高自二理起小物现实加量都两体制机当使点从业本去把性好应开它合还因由其些然前外天政四日那社义事平形相全表间样与关各重新线内数正心反你明看原又么利比或但质气第向道命此变条只没结解问意建月公无系军很情者最立代想已通并提直题党程展五果料象员革位入常文总次品式活设及管特件长求老头基资边流路级少图山统接知较将组见计别她手角期根论运农指几九区强放决西被干做必战先回则任取据处队南给色光门即保治北造百规热领七海口东导器压志世金增争济阶油思术极交受联什认六共权收证改清己美再采转更单风切打白教速花带安场身车例真务具万每目至达走积示议声报斗完类八离华名确才科张信马节话米整空元况今集温传土许步群广石记需段研界拉林律叫且究观越织装影算低持音众书布复容儿须际商非验连断深难近矿千周委素技备半办青省列习响约支般史感劳便团往酸历市克何除消构府称太准精值号率族维划选标写存候毛亲快效斯院查江型眼王按格养易置派层片始却专状育厂京识适属圆包火住调满县局照参红细引听该铁价严';
 
-// Shared scratch canvases for math measuring & per-char organic stroke warping (zero GC churn!)
+// Shared scratch canvases for math measuring, flat mask & per-char organic stroke warping (zero GC churn!)
 const _measureCtx = document.createElement('canvas').getContext('2d');
+const _flatCanvas = document.createElement('canvas');
+_flatCanvas.width = CANVAS_W;
+_flatCanvas.height = CANVAS_H;
+const _flatCtx = _flatCanvas.getContext('2d', { willReadFrequently: true });
 const _glyphCanvas = document.createElement('canvas');
 _glyphCanvas.width = 240;
 _glyphCanvas.height = 240;
@@ -348,9 +353,16 @@ export function layoutDocument(rawText, opts, diagrams = {}) {
       }
 
       if (curX + adv > lineLimit && curItems.length > 0) {
+        let carryToNext = null;
         if (item.kind !== 'math' && NO_LINE_START.has(item.ch) && curX + adv < usableW + 38) {
           curItems.push({ ...item, adv });
           i++;
+        } else {
+          // 避行尾规则：左引号/左括号不孤悬在行尾，顺延至下一行首
+          const tail = curItems[curItems.length - 1];
+          if (curItems.length > 1 && tail && tail.kind === 'char' && NO_LINE_END.has(tail.ch)) {
+            carryToNext = curItems.pop();
+          }
         }
         rows.push({
           type: 'body',
@@ -358,8 +370,8 @@ export function layoutDocument(rawText, opts, diagrams = {}) {
           indent: isFirstLine ? indentPx : rng.uniform(-5, 12),
         });
         isFirstLine = false;
-        curItems = [];
-        curX = rng.uniform(-5, 12);
+        curItems = carryToNext ? [carryToNext] : [];
+        curX = rng.uniform(-5, 12) + (carryToNext ? carryToNext.adv : 0);
         lineLimit = usableW - rng.uniform(0, 56);
         continue;
       }
@@ -478,10 +490,9 @@ export function extractDiagramInkCanvas(img) {
 }
 
 function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGlyphs = {}) {
-  const maskCanvas = document.createElement('canvas');
-  maskCanvas.width = CANVAS_W;
-  maskCanvas.height = CANVAS_H;
-  const ctx = maskCanvas.getContext('2d');
+  const maskCanvas = _flatCanvas;
+  const ctx = _flatCtx;
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
   const rng = createRng((opts.seed || 2026) + pageNum * 997);
   const numRows = opts.numRows || 20;
@@ -581,7 +592,7 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
       const cy = box * 0.64;
 
       _glyphCtx.clearRect(0, 0, box, box);
-      _glyphCtx.font = `${fsize.toFixed(1)}px "${activeFamily}", serif`;
+      _glyphCtx.font = `${fsize.toFixed(1)}px "${activeFamily}", "LongCang", "JasonHandwriting1", serif`;
       _glyphCtx.textAlign = 'center';
       _glyphCtx.textBaseline = 'alphabetic';
       _glyphCtx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
@@ -871,21 +882,39 @@ export function renderHandwrittenPage({ bgImage, pageLines, pageNum, corners, op
   const tgFull = ig / 255;
   const tbFull = ib / 255;
 
-  for (let i = 0; i < bgPx.length; i += 4) {
-    const m = mPx[i + 3];
-    if (m > 0) {
-      // Fine 0.5mm gel-pen paper absorption matching real smartphone-photographed handwriting
-      const pIdx = i >> 2;
-      const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.12;
-      const paperLum = (bgPx[i] * 0.299 + bgPx[i + 1] * 0.587 + bgPx[i + 2] * 0.114) / 255.0;
-      const lightCouple = 1.02 - paperLum * 0.08;
-      let a = (m / 255) * (0.94 + fiber) * lightCouple;
-      if (a > 0.90) a = 0.90;
-      else if (a < 0) a = 0;
-      const invA = 1 - a;
-      bgPx[i] = (bgPx[i] * (invA + a * trFull)) | 0;
-      bgPx[i + 1] = (bgPx[i + 1] * (invA + a * tgFull)) | 0;
-      bgPx[i + 2] = (bgPx[i + 2] * (invA + a * tbFull)) | 0;
+  // 仅在透视纸面与页码的最小包围盒内合成墨水，跳过大量桌面背景像素显著提速
+  const padBlur = Math.ceil(blurPx * 3) + 4;
+  let compMinX = Math.max(0, minX - padBlur);
+  let compMaxX = Math.min(bw - 1, maxX + padBlur);
+  let compMinY = Math.max(0, minY - padBlur);
+  let compMaxY = Math.min(bh - 1, maxY + padBlur);
+  if (opts.showPageNum && scaledAnchor) {
+    const pnPad = Math.ceil(48 * upScale);
+    compMinX = Math.max(0, Math.min(compMinX, Math.floor(scaledAnchor[0] - pnPad)));
+    compMaxX = Math.min(bw - 1, Math.max(compMaxX, Math.ceil(scaledAnchor[0] + pnPad)));
+    compMinY = Math.max(0, Math.min(compMinY, Math.floor(scaledAnchor[1] - pnPad)));
+    compMaxY = Math.min(bh - 1, Math.max(compMaxY, Math.ceil(scaledAnchor[1] + pnPad)));
+  }
+
+  for (let y = compMinY; y <= compMaxY; y++) {
+    const rowOff = y * bw;
+    for (let x = compMinX; x <= compMaxX; x++) {
+      const pIdx = rowOff + x;
+      const i = pIdx << 2;
+      const m = mPx[i + 3];
+      if (m > 0) {
+        // Fine 0.5mm gel-pen paper absorption matching real smartphone-photographed handwriting
+        const fiber = (((pIdx * 2654435761) >>> 24) / 255.0 - 0.5) * 0.12;
+        const paperLum = (bgPx[i] * 0.299 + bgPx[i + 1] * 0.587 + bgPx[i + 2] * 0.114) / 255.0;
+        const lightCouple = 1.02 - paperLum * 0.08;
+        let a = (m / 255) * (0.94 + fiber) * lightCouple;
+        if (a > 0.90) a = 0.90;
+        else if (a < 0) a = 0;
+        const invA = 1 - a;
+        bgPx[i] = (bgPx[i] * (invA + a * trFull)) | 0;
+        bgPx[i + 1] = (bgPx[i + 1] * (invA + a * tgFull)) | 0;
+        bgPx[i + 2] = (bgPx[i + 2] * (invA + a * tbFull)) | 0;
+      }
     }
   }
   oCtx.putImageData(bgImgData, 0, 0);
