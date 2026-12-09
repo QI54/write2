@@ -2,243 +2,231 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RealInk — Photo-Realistic Handwritten Document Synthesizer</title>
-  <link rel="stylesheet" href="./src/style.css?v=20261207a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#470009" />
+  <title>Qwrite · 手写文档合成</title>
+  <link rel="stylesheet" href="./src/style.css?v=20261209c" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
+
+    <!-- ============ 顶栏：品牌 / 画布工具 / 出口 ============ -->
     <header class="topbar">
-      <div class="brand">
-        <div class="brand-logo">✒️</div>
-        <div>
-          <div class="brand-title">RealInk <span class="badge">v1.2</span></div>
-          <div class="brand-sub">实拍级手写文档物理合成引擎 · Photo-Realistic Handwriting Studio</div>
-        </div>
+      <div class="brand">Qwrite <span class="badge">v1.2</span></div>
+
+      <div class="canvas-tools" role="group" aria-label="画布工具">
+        <button id="btnRandomSeed" class="tool-btn" title="重新生成随机字迹抖动与涂改位置">重掷字迹</button>
+        <button id="btnCompare" class="tool-btn" title="按住对比空白底图">对比原纸</button>
+        <button id="btnToggleGrid" class="tool-btn" title="显示/隐藏透视网格">透视网格</button>
       </div>
 
-      <div class="topbar-actions">
-        <button id="btnRandomSeed" class="btn btn-ghost" title="重新生成随机字迹抖动与涂改位置">🎲 换一批字迹</button>
-        <button id="btnCompare" class="btn btn-ghost" title="按住对比空白底图">👁️ 对比底图</button>
-        <button id="btnToggleGrid" class="btn btn-ghost" title="显示/隐藏四点透视与横线标定网格">📐 透视网格</button>
-        <div class="divider-v"></div>
-        <button id="btnCopyCurrent" class="btn btn-secondary" title="将当前页手写图直接复制到剪贴板，方便粘贴到微信/QQ/Word">📋 复制图片</button>
-        <button id="btnExportCurrent" class="btn btn-secondary">⬇️ 当前页 JPG</button>
-        <button id="btnExportPdf" class="btn btn-primary">📄 导出多页 PDF</button>
-        <button id="btnExportAll" class="btn btn-secondary">📦 全部 JPG</button>
+      <div class="top-actions">
+        <details class="help-drawer">
+          <summary>使用指引</summary>
+          <div class="help-panel" role="note">
+            <strong>四步写一张纸</strong>
+            <ol>
+              <li>在底部「内容」里写文字，或载入范文</li>
+              <li>到「字体」挑一支笔，可混排或用自己笔迹</li>
+              <li>在「纸张」选信纸，再到「墨水 / 效果」微调</li>
+              <li>拖纸面四角贴合透视，满意后从右上导出</li>
+            </ol>
+            <p class="help-foot">全部处理都在浏览器本地完成，内容不会上传。</p>
+          </div>
+        </details>
+        <button id="btnExportPdf" class="btn btn-primary">导出 PDF</button>
+        <details class="export-more">
+          <summary aria-label="更多导出方式">更多</summary>
+          <div class="export-menu" role="menu">
+            <button id="btnCopyCurrent" role="menuitem">复制图片</button>
+            <button id="btnExportCurrent" role="menuitem">当前页 JPG</button>
+            <button id="btnExportAll" role="menuitem">全部 JPG</button>
+          </div>
+        </details>
       </div>
     </header>
 
-    <!-- Main 3-Column Studio -->
-    <main class="studio">
-      <!-- Left Sidebar: Text & Fonts -->
-      <aside class="panel panel-left">
-        <section class="card">
-          <div class="card-header">
-            <h3>📝 文本内容</h3>
-            <div class="header-tools">
-              <label class="btn-mini" for="fileDocInput" title="导入 .txt / .md / .docx">导入</label>
+    <!-- ============ 主舞台：唯一的主角就是这张纸 ============ -->
+    <main class="stage">
+      <div class="canvas-area" id="canvasStage">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="previewCanvas"></canvas>
+          <canvas id="overlayCanvas"></canvas>
+          <div id="renderToast" class="render-toast hidden">正在渲染…</div>
+        </div>
+      </div>
+
+      <div class="stage-bar">
+        <div class="pager">
+          <button id="btnPrevPage" class="btn-icon" aria-label="上一页">◀</button>
+          <span id="pagerLabel">第 1 / 1 页</span>
+          <button id="btnNextPage" class="btn-icon" aria-label="下一页">▶</button>
+        </div>
+        <p class="stage-hint">拖动纸面四个角点，可贴合任意实拍纸张的透视</p>
+        <div id="renderStats" class="render-stats">就绪</div>
+      </div>
+    </main>
+
+    <!-- ============ 底部控制台：五个标签，一次只看一组 ============ -->
+    <section class="console">
+      <input type="radio" name="console-tab" id="tab-content" class="sr-only" checked />
+      <input type="radio" name="console-tab" id="tab-font" class="sr-only" />
+      <input type="radio" name="console-tab" id="tab-paper" class="sr-only" />
+      <input type="radio" name="console-tab" id="tab-ink" class="sr-only" />
+      <input type="radio" name="console-tab" id="tab-effect" class="sr-only" />
+      <input type="checkbox" id="console-fold" class="sr-only" checked />
+
+      <div class="tabbar" role="tablist" aria-label="编辑控制台">
+        <label for="tab-content">内容</label>
+        <label for="tab-font">字体</label>
+        <label for="tab-paper">纸张</label>
+        <label for="tab-ink">墨水</label>
+        <label for="tab-effect">效果</label>
+        <label for="console-fold" class="fold" title="收起或展开控制台"><i></i></label>
+      </div>
+
+      <div class="drawer">
+        <!-- 内容 -->
+        <div class="tab-panel" id="panel-content">
+          <div class="content-editor">
+            <textarea id="textInput" spellcheck="false" placeholder="在这里粘贴文章、笔记或心得体会…
+第一行可作为标题，第二行可作为副标题。刷新会自动保存草稿。"></textarea>
+          </div>
+          <div class="content-side">
+            <div class="btn-row">
+              <label class="btn-mini" for="fileDocInput" title="导入 .txt / .md / .docx">导入文稿</label>
               <input id="fileDocInput" type="file" accept=".txt,.md,.docx" hidden />
-              <label class="btn-mini btn-accent" for="fileDiagramInput" title="上传白底电路图/波形图/草图，自动转为同款墨水透视贴合">📐插图</label>
+              <label class="btn-mini" for="fileDiagramInput" title="上传白底电路图 / 波形图 / 草图，自动转墨迹贴合">插图</label>
               <input id="fileDiagramInput" type="file" accept="image/*" hidden />
-              <button id="btnSampleEng" class="btn-mini" title="加载工科 LaTeX 公式范文">工科</button>
-              <button id="btnSampleCN" class="btn-mini">中文</button>
-              <button id="btnSampleEN" class="btn-mini">EN</button>
-              <button id="btnClearText" class="btn-mini" title="清空当前输入内容">清空</button>
+            </div>
+            <div class="btn-row">
+              <button id="btnSampleEng" class="btn-mini" title="加载工科 LaTeX 公式范文">工科范文</button>
+              <button id="btnSampleCN" class="btn-mini">中文范文</button>
+              <button id="btnSampleEN" class="btn-mini">英文范文</button>
+              <button id="btnClearText" class="btn-mini" title="清空当前输入">清空</button>
+            </div>
+            <div class="meta-bar">
+              <span id="charCount">0 字</span>
+              <span id="draftStatus" class="draft-status">已自动保存</span>
+              <span id="pageInfo">共 1 页</span>
             </div>
           </div>
-          <textarea id="textInput" spellcheck="false" placeholder="在这里粘贴你的文章、笔记或心得体会...&#10;第一行可作为标题，第二行可作为副标题（可在右侧开关）。支持刷新自动保存草稿。"></textarea>
-          <div class="meta-bar">
-            <span id="charCount">0 字</span>
-            <span id="draftStatus" class="draft-status">已自动保存</span>
-            <span id="pageInfo">共 1 页</span>
-          </div>
-        </section>
+        </div>
 
-        <section class="card fonts-card">
-          <div class="card-header">
-            <h3>🖋️ 手写字体库</h3>
-            <div class="header-tools">
-              <button id="btnMixMode" class="btn-mini" title="写字机同款：多选2~3款手写体逐字随机混排">🔀混合字体</button>
-              <button id="btnPersonalFont" class="btn-mini btn-accent" title="1张照片5分钟提取你自己的真实笔迹！">📸拍我的字</button>
-              <label class="btn-mini" for="fileFontInput" title="导入本地 .ttf/.otf 字体">+TTF</label>
+        <!-- 字体 -->
+        <div class="tab-panel" id="panel-font">
+          <div class="font-controls">
+            <div class="font-filter-row" id="fontFilterRow" role="group" aria-label="字体分类">
+              <button class="filter-pill active" data-cat="all">全部</button>
+              <button class="filter-pill" data-cat="cn">中文日常</button>
+              <button class="filter-pill" data-cat="calli">行楷毛笔</button>
+              <button class="filter-pill" data-cat="en">英文公式</button>
+            </div>
+            <div class="btn-row">
+              <button id="btnMixMode" class="btn-mini" title="多选 2~3 款手写体逐字随机混排">混合字体</button>
+              <button id="btnPersonalFont" class="btn-mini" title="一张照片提取自己的笔迹">拍我的字</button>
+              <label class="btn-mini" for="fileFontInput" title="导入本地 .ttf / .otf 字体">+ 字体文件</label>
               <input id="fileFontInput" type="file" accept=".ttf,.otf,.woff,.woff2" multiple hidden />
             </div>
-          </div>
-          <div id="personalStatus" class="personal-status hidden">
-            <span id="personalStatusText">已启用我的亲笔字库 (0/48 字)</span>
-            <label><input id="ctrlUsePersonal" type="checkbox" checked /> 启用</label>
-          </div>
-          <div class="font-filter-row" id="fontFilterRow">
-            <button class="filter-pill active" data-cat="all">全部</button>
-            <button class="filter-pill" data-cat="cn">中文日常</button>
-            <button class="filter-pill" data-cat="calli">行楷毛笔</button>
-            <button class="filter-pill" data-cat="en">英文公式</button>
-          </div>
-          <div class="font-drop-hint" id="fontDropZone">
-            单选切换字体，或点「🔀混合字体」多选混排，或拖拽 <code>.ttf</code> 到此处
+            <div id="personalStatus" class="personal-status hidden">
+              <span id="personalStatusText">已启用我的亲笔字库 (0/48 字)</span>
+              <label><input id="ctrlUsePersonal" type="checkbox" checked /> 启用</label>
+            </div>
+            <div class="font-drop-hint" id="fontDropZone">点选字体切换，或拖入 <code>.ttf</code> 文件</div>
           </div>
           <div id="fontList" class="font-list"></div>
-        </section>
-      </aside>
-
-      <!-- Center Viewport: Interactive Canvas -->
-      <section class="viewport">
-        <div class="canvas-stage" id="canvasStage">
-          <div class="canvas-wrap" id="canvasWrap">
-            <canvas id="previewCanvas"></canvas>
-            <canvas id="overlayCanvas"></canvas>
-            <div id="renderToast" class="render-toast hidden">正在物理渲染...</div>
-          </div>
         </div>
 
-        <div class="viewport-bar">
-          <div class="pager">
-            <button id="btnPrevPage" class="btn-icon">◀</button>
-            <span id="pagerLabel">第 1 / 1 页</span>
-            <button id="btnNextPage" class="btn-icon">▶</button>
-          </div>
-          <div class="stage-tip">
-            💡 拖拽图片上的 <b>4 个蓝色角点</b> 可自由贴合任意实拍纸张的透视角度
-          </div>
-          <div class="zoom-info" id="renderStats">就绪</div>
-        </div>
-      </section>
-
-      <!-- Right Sidebar: Physics & Paper Controls -->
-      <aside class="panel panel-right">
-        <!-- Templates -->
-        <section class="card">
-          <div class="card-header">
-            <h3>📄 实拍纸张底图</h3>
-            <div class="header-tools">
-              <button id="btnAutoDetect" class="btn-mini" title="自动检测当前空白纸照片的四个角点">🪄自动检纸</button>
-              <label class="btn-mini btn-accent" for="fileBgInput">+ 上传空白纸</label>
-              <input id="fileBgInput" type="file" accept="image/*" hidden />
-            </div>
+        <!-- 纸张 -->
+        <div class="tab-panel" id="panel-paper">
+          <div class="paper-controls">
+            <button id="btnAutoDetect" class="btn-mini" title="自动检测空白纸照片的四个角点">自动检纸</button>
+            <label class="btn-mini" for="fileBgInput">上传空白纸</label>
+            <input id="fileBgInput" type="file" accept="image/*" hidden />
           </div>
           <div id="templateList" class="template-grid"></div>
-        </section>
+        </div>
 
-        <!-- Ink & Pen -->
-        <section class="card">
-          <div class="card-header">
-            <h3>🖊️ 笔迹与墨水</h3>
+        <!-- 墨水 -->
+        <div class="tab-panel" id="panel-ink">
+          <div class="swatch-row" id="inkSwatches" role="group" aria-label="墨水颜色">
+            <button class="swatch active" data-rgb="58,58,62" style="background:#3a3a3e" title="0.5mm 清秀中性黑" aria-label="中性黑"></button>
+            <button class="swatch" data-rgb="38,52,82" style="background:#263452" title="蓝黑钢笔墨水" aria-label="蓝黑钢笔"></button>
+            <button class="swatch" data-rgb="42,72,142" style="background:#2a488e" title="经典蓝签字笔" aria-label="经典蓝"></button>
+            <button class="swatch" data-rgb="78,82,88" style="background:#4e5258" title="铅笔/淡黑" aria-label="淡黑铅笔"></button>
+            <button class="swatch" data-rgb="136,42,46" style="background:#882a2e" title="批注暗红" aria-label="批注暗红"></button>
           </div>
-          <div class="swatch-row" id="inkSwatches">
-            <button class="swatch active" data-rgb="58,58,62" style="background:#3a3a3e" title="0.5mm 清秀中性黑"></button>
-            <button class="swatch" data-rgb="38,52,82" style="background:#263452" title="蓝黑钢笔墨水"></button>
-            <button class="swatch" data-rgb="42,72,142" style="background:#2a488e" title="经典蓝签字笔"></button>
-            <button class="swatch" data-rgb="78,82,88" style="background:#4e5258" title="铅笔/淡黑"></button>
-            <button class="swatch" data-rgb="136,42,46" style="background:#882a2e" title="批注暗红"></button>
-          </div>
-
-          <div class="control-group">
-            <label>字号大小 <span id="valFontSize">96</span></label>
-            <input id="ctrlFontSize" type="range" min="52" max="150" value="96" />
-          </div>
-          <div class="control-group">
-            <label>纸面行数 <span id="valRows">20</span></label>
-            <input id="ctrlRows" type="range" min="10" max="32" value="20" />
-          </div>
-          <div class="control-group">
-            <label>基线微调 (贴合横线) <span id="valBaseline">-9</span></label>
-            <input id="ctrlBaseline" type="range" min="-45" max="45" value="-9" />
-          </div>
-          <div class="control-group">
-            <label>纸张自然微拱 (Arch) <span id="valArch">11</span></label>
-            <input id="ctrlArch" type="range" min="-25" max="35" value="11" />
+          <div class="control-grid">
+            <div class="control-group"><label for="ctrlFontSize">字号大小 <span id="valFontSize">96</span></label><input id="ctrlFontSize" type="range" min="52" max="150" value="96" /></div>
+            <div class="control-group"><label for="ctrlRows">纸面行数 <span id="valRows">20</span></label><input id="ctrlRows" type="range" min="10" max="32" value="20" /></div>
+            <div class="control-group"><label for="ctrlBaseline">基线微调 <span id="valBaseline">-9</span></label><input id="ctrlBaseline" type="range" min="-45" max="45" value="-9" /></div>
+            <div class="control-group"><label for="ctrlArch">纸张微拱 <span id="valArch">11</span></label><input id="ctrlArch" type="range" min="-25" max="35" value="11" /></div>
           </div>
           <div class="toggle-row">
             <label><input id="ctrlHasTitle" type="checkbox" checked /> 首行居中标题 + 次行副标题</label>
-          </div>
-          <div class="toggle-row">
             <label><input id="ctrlIndent" type="checkbox" checked /> 段落首行自动缩进两格</label>
           </div>
-        </section>
+        </div>
 
-        <!-- Hyper-Realism Physics -->
-        <section class="card">
-          <div class="card-header">
-            <h3>✨ 以假乱真物理引擎</h3>
+        <!-- 效果 -->
+        <div class="tab-panel" id="panel-effect">
+          <div class="preset-grid" id="stylePresets" role="group" aria-label="书写风格预设">
+            <button class="preset-btn active" data-preset="daily">日常笔记</button>
+            <button class="preset-btn" data-preset="neat">学霸工整</button>
+            <button class="preset-btn" data-preset="rush">赶工微潦草</button>
+            <button class="preset-btn" data-preset="scan">清晰扫描</button>
           </div>
-          <div class="preset-grid" id="stylePresets">
-            <button class="preset-btn active" data-preset="daily">🖊️ 日常笔记</button>
-            <button class="preset-btn" data-preset="neat">🎓 学霸工整</button>
-            <button class="preset-btn" data-preset="rush">⚡ 赶工微潦草</button>
-            <button class="preset-btn" data-preset="scan">📄 清晰扫描</button>
-          </div>
-          <div class="control-group">
-            <label>笔画有机变形 (去字库感) <span id="valWarp">1.2x</span></label>
-            <input id="ctrlWarp" type="range" min="0" max="20" value="12" />
-          </div>
-          <div class="control-group">
-            <label>笔迹潦草与抖动 <span id="valJitter">1.1x</span></label>
-            <input id="ctrlJitter" type="range" min="0" max="20" value="11" />
-          </div>
-          <div class="control-group">
-            <label>写错字自然涂改率 <span id="valMistake">1.2%</span></label>
-            <input id="ctrlMistake" type="range" min="0" max="50" value="12" />
-          </div>
-          <div class="control-group">
-            <label>墨水浓淡 / 压感 <span id="valInkDensity">92%</span></label>
-            <input id="ctrlInkDensity" type="range" min="55" max="100" value="92" />
-          </div>
-          <div class="control-group">
-            <label>镜头轻微柔化 (防贴图感) <span id="valBlur">0.45px</span></label>
-            <input id="ctrlBlur" type="range" min="0" max="18" value="4.5" step="0.5" />
-          </div>
-          <div class="control-group">
-            <label>偶尔断墨 / 飞白 <span id="valDryInk">15%</span></label>
-            <input id="ctrlDryInk" type="range" min="0" max="60" value="15" />
+          <div class="control-grid control-grid--wide">
+            <div class="control-group"><label for="ctrlWarp">笔画有机变形 <span id="valWarp">1.2x</span></label><input id="ctrlWarp" type="range" min="0" max="20" value="12" /></div>
+            <div class="control-group"><label for="ctrlJitter">笔迹潦草抖动 <span id="valJitter">1.1x</span></label><input id="ctrlJitter" type="range" min="0" max="20" value="11" /></div>
+            <div class="control-group"><label for="ctrlMistake">自然涂改率 <span id="valMistake">1.2%</span></label><input id="ctrlMistake" type="range" min="0" max="50" value="12" /></div>
+            <div class="control-group"><label for="ctrlInkDensity">墨水浓淡 <span id="valInkDensity">92%</span></label><input id="ctrlInkDensity" type="range" min="55" max="100" value="92" /></div>
+            <div class="control-group"><label for="ctrlBlur">镜头柔化 <span id="valBlur">0.45px</span></label><input id="ctrlBlur" type="range" min="0" max="18" value="4.5" step="0.5" /></div>
+            <div class="control-group"><label for="ctrlDryInk">断墨飞白 <span id="valDryInk">15%</span></label><input id="ctrlDryInk" type="range" min="0" max="60" value="15" /></div>
           </div>
           <div class="toggle-row">
-            <label><input id="ctrlPageVar" type="checkbox" checked /> 翻页实拍波动 (微旋/曝光差)</label>
+            <label><input id="ctrlPageVar" type="checkbox" checked /> 翻页实拍波动（微旋 / 曝光差）</label>
+            <label><input id="ctrlPageNum" type="checkbox" checked /> 自动手写页码</label>
           </div>
-          <div class="toggle-row">
-            <label><input id="ctrlPageNum" type="checkbox" checked /> 自动手写页码 (适配实拍信纸)</label>
-          </div>
-        </section>
-      </aside>
-    </main>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <!-- 1-Photo Personal Handwriting Extractor Modal -->
+  <!-- ============ 弹窗：提取个人笔迹（保留原功能） ============ -->
   <div id="personalModal" class="modal-backdrop hidden">
-    <div class="modal-box">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="personalModalTitle">
       <div class="modal-header">
-        <h3>📸 1 张照片生成我的专属笔迹库（免做 TTF）</h3>
-        <button id="btnClosePersonal" class="btn-mini">✕ 关闭</button>
+        <h3 id="personalModalTitle">一张照片，生成我的专属笔迹库</h3>
+        <button id="btnClosePersonal" class="btn-mini">关闭</button>
       </div>
       <div class="modal-steps">
         <div class="step-pill">
-          <strong>第 1 步</strong>：下载 48 高频字方格表（占文章 40% 字频），用你的中性笔写完拍 1 张照
-          <button id="btnDownloadSheet" class="btn-mini btn-accent">⬇️ 下载 48 字采样表</button>
+          <span><strong>第 1 步</strong> · 下载 48 高频字方格表，用中性笔写完拍一张照</span>
+          <button id="btnDownloadSheet" class="btn-mini btn-accent">下载 48 字采样表</button>
         </div>
         <div class="step-pill">
-          <strong>第 2 步</strong>：上传拍好的照片，调整红框对齐网格并自动抠出纯笔迹
-          <label class="btn-mini btn-accent" for="filePersonalPhoto">📷 上传手写照片</label>
+          <span><strong>第 2 步</strong> · 上传照片，调整红框对齐网格，自动抠出纯笔迹</span>
+          <label class="btn-mini btn-accent" for="filePersonalPhoto">上传手写照片</label>
           <input id="filePersonalPhoto" type="file" accept="image/*" hidden />
         </div>
       </div>
-
       <div class="modal-body">
         <div class="modal-preview-wrap">
           <canvas id="personalGridCanvas" width="520" height="440"></canvas>
-          <div id="personalEmptyTip" class="modal-empty-tip">请先点击上方「📷 上传手写照片」<br/>（支持手机实拍 JPG/PNG，纯本地浏览器提取，绝不上传服务器）</div>
+          <div id="personalEmptyTip" class="modal-empty-tip">请先点击上方「上传手写照片」<br />（手机实拍 JPG / PNG 均可，纯本地提取）</div>
         </div>
         <div class="modal-controls">
-          <div class="control-group"><label>网格左边距 <span id="vPLeft">5%</span></label><input id="pLeft" type="range" min="0" max="30" value="5" /></div>
-          <div class="control-group"><label>网格右边距 <span id="vPRight">95%</span></label><input id="pRight" type="range" min="70" max="100" value="95" /></div>
-          <div class="control-group"><label>网格顶边距 <span id="vPTop">11%</span></label><input id="pTop" type="range" min="0" max="35" value="11" /></div>
-          <div class="control-group"><label>网格底边距 <span id="vPBot">94%</span></label><input id="pBot" type="range" min="65" max="100" value="94" /></div>
-          <div class="control-group"><label>去纸底灵敏度 <span id="vPSens">42</span></label><input id="pSens" type="range" min="15" max="85" value="42" /></div>
-          <div id="personalExtractInfo" class="extract-info">等待上传照片...</div>
+          <div class="control-group"><label for="pLeft">网格左边距 <span id="vPLeft">5%</span></label><input id="pLeft" type="range" min="0" max="30" value="5" /></div>
+          <div class="control-group"><label for="pRight">网格右边距 <span id="vPRight">95%</span></label><input id="pRight" type="range" min="70" max="100" value="95" /></div>
+          <div class="control-group"><label for="pTop">网格顶边距 <span id="vPTop">11%</span></label><input id="pTop" type="range" min="0" max="35" value="11" /></div>
+          <div class="control-group"><label for="pBot">网格底边距 <span id="vPBot">94%</span></label><input id="pBot" type="range" min="65" max="100" value="94" /></div>
+          <div class="control-group"><label for="pSens">去纸底灵敏度 <span id="vPSens">42</span></label><input id="pSens" type="range" min="15" max="85" value="42" /></div>
+          <div id="personalExtractInfo" class="extract-info">等待上传照片…</div>
           <div id="personalThumbGrid" class="thumb-grid"></div>
           <div class="modal-actions">
-            <button id="btnClearPersonal" class="btn btn-ghost">🗑️ 清空我的字库</button>
-            <button id="btnApplyPersonal" class="btn btn-primary" disabled>✅ 保存并应用到文章</button>
+            <button id="btnClearPersonal" class="btn btn-ghost">清空我的字库</button>
+            <button id="btnApplyPersonal" class="btn btn-primary" disabled>保存并应用</button>
           </div>
         </div>
       </div>
@@ -247,7 +235,6 @@
 
   <script type="module" src="./src/app.js?v=20261207b"></script>
   <script>
-    // 极简访问统计：仅在同源 HTTP 站发送，避免 HTTPS 站点出现 Mixed-Content 控制台报错
     (function () {
       try {
         if (location.protocol !== 'http:') return;
