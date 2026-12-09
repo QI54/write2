@@ -152,6 +152,9 @@ button { cursor: pointer; }
 .font-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-right: 3px; }
 .font-item { flex-shrink: 0; padding: 2px 9px; background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid transparent; border-radius: var(--r-sm); cursor: pointer; transition: .14s ease; }
 .font-item:hover { background: var(--surface-2); border-color: var(--rule-strong); }
+.font-item.is-rec { border-left-color: var(--bordeaux-line); }
+.font-item.is-rec .font-tag { color: var(--bordeaux); opacity: .85; }
+
 .font-item.active { border-color: var(--bordeaux-line); border-left-color: var(--bordeaux); background: var(--bordeaux-soft); }
 .font-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 0; }
 .font-name { font-size: 11px; font-weight: 600; color: var(--ink-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
