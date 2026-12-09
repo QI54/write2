@@ -31,35 +31,34 @@ const STYLE_PRESETS = {
 
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
-  { id: 'WenKaiLight', cat: 'cn', name: '霞鹜文楷 细 (WenKai Light)', tag: '极细硬笔 · 中性笔感', file: './public/fonts/LXGWWenKaiLite-Light.woff2', sample: '起笔极轻，像 0.5mm 中性笔划过纸面的细线', loaded: false },
-  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '纤细连笔 · 中性笔感', file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false },
-  { id: 'LongCang', cat: 'cn', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
-  { id: 'JasonHandwriting1', cat: 'cn', name: '清松手写 1 号 (自然中性笔)', tag: '大学生日常 · 强推', file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false },
-  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '清秀连笔 · 龙藏兜底', file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false },
-  { id: 'JasonHandwriting2', cat: 'cn', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false },
-  { id: 'JasonHandwriting3', cat: 'cn', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false },
-  { id: 'JasonHandwriting4', cat: 'cn', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
-  { id: 'JasonHandwriting5', cat: 'cn', name: '清松手写 5 号 (轻快行楷)', tag: '流畅硬笔 · 推荐', file: './public/fonts/JasonHandwriting5-Regular.woff2', sample: '千里之行始于足下，厚积薄发', loaded: false },
-  { id: 'NaikaiFont', cat: 'cn', name: '内海手写体 (Naikai)', tag: '清秀极速 · 2MB', file: './public/fonts/NaikaiFont-Regular-Lite.woff2', sample: '结构清秀自然，手机端秒速加载', loaded: false },
-  { id: 'BoleHandwriting', cat: 'cn', name: '伯乐手写体 (Bole)', tag: '中性笔手写 · 强推', file: './public/fonts/Bole-Handwriting.ttf', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
-  { id: 'KleeOne', cat: 'cn', name: '克莱硬笔 (Klee One)', tag: '学霸硬笔手写', file: './public/fonts/KleeOne-Regular.ttf', sample: '自动控制原理与电路分析作业 123', loaded: false },
-  { id: 'LXGWWenKai', cat: 'cn', name: '霞鹜文楷 (LXGW WenKai)', tag: '清秀工整', file: './public/fonts/LXGWWenKai-Regular.ttf', sample: '清风徐来，水波不兴，字迹清秀', loaded: false },
-  { id: 'ZhiMangXing', cat: 'calli', name: '芝麻行书 (Zhi Mang Xing)', tag: '潇洒行书', file: './public/fonts/ZhiMangXing-Regular.ttf', sample: '落霞与孤鹜齐飞，秋水共长天一色', loaded: false },
-  { id: 'MaShanZheng', cat: 'calli', name: '马善政楷书 (Ma Shan Zheng)', tag: '大气笔锋', file: './public/fonts/MaShanZheng-Regular.ttf', sample: '千里之行，始于足下，厚积薄发', loaded: false },
-  { id: 'LiuJianMaoCao', cat: 'calli', name: '流江毛草 (Liu Jian Mao Cao)', tag: '狂放草书', file: './public/fonts/LiuJianMaoCao-Regular.ttf', sample: '飞流直下三千尺，疑是银河落九天', loaded: false },
-  { id: 'Caveat', cat: 'en', name: 'Caveat', tag: '公式/英文 · 强推', file: './public/fonts/Caveat-Regular.ttf', sample: 'P(X=k) = λ^k e^(-λ) / k!  123', loaded: false },
-  { id: 'Kalam', cat: 'en', name: 'Kalam', tag: '公式/英文 · 圆珠笔', file: './public/fonts/Kalam-Regular.ttf', sample: 'f(x) = ∫ sin(x) dx + C  2026', loaded: false },
-  { id: 'Handlee', cat: 'en', name: 'Handlee', tag: '公式/英文 · 中性笔', file: './public/fonts/Handlee-Regular.ttf', sample: 'x₁, x₂, ..., x₆  k = 0, 1, 2', loaded: false },
-  { id: 'PatrickHand', cat: 'en', name: 'Patrick Hand', tag: '公式/英文 · 工整笔记', file: './public/fonts/PatrickHand-Regular.ttf', sample: 'Clean student math & notes 123', loaded: false },
-  { id: 'ArchitectsDaughter', cat: 'en', name: 'Architects Daughter', tag: '公式/英文 · 理工硬笔', file: './public/fonts/ArchitectsDaughter-Regular.ttf', sample: 'E = mc²  V = IR  f = 1/(2πRC)', loaded: false },
-  { id: 'NothingYouCouldDo', cat: 'en', name: 'Nothing You Could Do', tag: '公式/英文 · 自然斜体', file: './public/fonts/NothingYouCouldDo-Regular.ttf', sample: 'lim (x→0) sin(x)/x = 1', loaded: false },
-  { id: 'BadScript', cat: 'en', name: 'Bad Script', tag: '公式/英文 · 手写斜体', file: './public/fonts/BadScript-Regular.ttf', sample: 'Natural slanted math handwriting', loaded: false },
-  { id: 'ReenieBeanie', cat: 'en', name: 'Reenie Beanie', tag: '公式/英文 · 轻快草写', file: './public/fonts/ReenieBeanie-Regular.ttf', sample: 'Quick ballpoint draft notes 012', loaded: false },
-  { id: 'MarckScript', cat: 'en', name: 'Marck Script', tag: '公式/英文 · 流畅手写', file: './public/fonts/MarckScript-Regular.ttf', sample: 'Smooth pen formula strokes', loaded: false },
-  { id: 'Schoolbell', cat: 'en', name: 'Schoolbell', tag: '公式/英文 · 课堂手写', file: './public/fonts/Schoolbell-Regular.ttf', sample: 'Classroom notebook 123456', loaded: false },
-  { id: 'GloriaHallelujah', cat: 'en', name: 'Gloria Hallelujah', tag: '公式/英文 · 随性手写', file: './public/fonts/GloriaHallelujah-Regular.ttf', sample: 'Casual pen lettering ABC 789', loaded: false },
-  { id: 'IndieFlower', cat: 'en', name: 'Indie Flower', tag: 'English · Casual', file: './public/fonts/IndieFlower-Regular.ttf', sample: 'Dear friend, writing you a real letter', loaded: false },
-  { id: 'HomemadeApple', cat: 'en', name: 'Homemade Apple', tag: 'English · Cursive', file: './public/fonts/HomemadeApple-Regular.ttf', sample: 'Yours sincerely, RealInk Studio', loaded: false },
+  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '优先推荐 · 纤细连笔 · 中性笔感', rec: true, file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false , mb: 1.8},
+  { id: 'LongCang', cat: 'cn', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.woff2', sample: '走好我们这一代人的长征路 2026', loaded: false , mb: 2.8},
+  { id: 'JasonHandwriting1', cat: 'cn', name: '清松手写 1 号 (自然中性笔)', tag: '优先推荐 · 大学生日常 · 强推', rec: true, file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false , mb: 7.0},
+  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '优先推荐 · 清秀连笔 · 龙藏兜底', rec: true, small: true, file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false , mb: 1.8},
+  { id: 'JasonHandwriting2', cat: 'cn', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false , mb: 5.9},
+  { id: 'JasonHandwriting3', cat: 'cn', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false , mb: 4.3},
+  { id: 'JasonHandwriting4', cat: 'cn', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false , mb: 8.0},
+  { id: 'JasonHandwriting5', cat: 'cn', name: '清松手写 5 号 (轻快行楷)', tag: '流畅硬笔 · 推荐', file: './public/fonts/JasonHandwriting5-Regular.woff2', sample: '千里之行始于足下，厚积薄发', loaded: false , mb: 3.1},
+  { id: 'NaikaiFont', cat: 'cn', name: '内海手写体 (Naikai)', tag: '优先推荐 · 清秀极速 · 2MB', rec: true, small: true, file: './public/fonts/NaikaiFont-Regular-Lite.woff2', sample: '结构清秀自然，手机端秒速加载', loaded: false , mb: 2.2},
+  { id: 'BoleHandwriting', cat: 'cn', name: '伯乐手写体 (Bole)', tag: '优先推荐 · 中性笔手写 · 强推', rec: true, file: './public/fonts/Bole-Handwriting.ttf', sample: '少年易老学难成，一寸光阴不可轻', loaded: false , mb: 3.5},
+  { id: 'KleeOne', cat: 'cn', name: '克莱硬笔 (Klee One)', tag: '优先推荐 · 学霸硬笔手写', rec: true, file: './public/fonts/KleeOne-Regular.ttf', sample: '自动控制原理与电路分析作业 123', loaded: false , mb: 8.7},
+  { id: 'LXGWWenKai', cat: 'cn', name: '霞鹜文楷 (LXGW WenKai)', tag: '清秀工整', file: './public/fonts/LXGWWenKai-Regular.ttf', sample: '清风徐来，水波不兴，字迹清秀', loaded: false , mb: 19.1},
+  { id: 'ZhiMangXing', cat: 'calli', name: '芝麻行书 (Zhi Mang Xing)', tag: '潇洒行书', file: './public/fonts/ZhiMangXing-Regular.ttf', sample: '落霞与孤鹜齐飞，秋水共长天一色', loaded: false , mb: 4.1},
+  { id: 'MaShanZheng', cat: 'calli', name: '马善政楷书 (Ma Shan Zheng)', tag: '大气笔锋', file: './public/fonts/MaShanZheng-Regular.ttf', sample: '千里之行，始于足下，厚积薄发', loaded: false , mb: 5.9},
+  { id: 'LiuJianMaoCao', cat: 'calli', name: '流江毛草 (Liu Jian Mao Cao)', tag: '狂放草书', file: './public/fonts/LiuJianMaoCao-Regular.ttf', sample: '飞流直下三千尺，疑是银河落九天', loaded: false , mb: 5.0},
+  { id: 'Caveat', cat: 'en', name: 'Caveat', tag: '公式/英文 · 强推', file: './public/fonts/Caveat-Regular.ttf', sample: 'P(X=k) = λ^k e^(-λ) / k!  123', loaded: false , mb: 0.4},
+  { id: 'Kalam', cat: 'en', name: 'Kalam', tag: '公式/英文 · 圆珠笔', file: './public/fonts/Kalam-Regular.ttf', sample: 'f(x) = ∫ sin(x) dx + C  2026', loaded: false , mb: 0.4},
+  { id: 'Handlee', cat: 'en', name: 'Handlee', tag: '公式/英文 · 中性笔', file: './public/fonts/Handlee-Regular.ttf', sample: 'x₁, x₂, ..., x₆  k = 0, 1, 2', loaded: false , mb: 0.04},
+  { id: 'PatrickHand', cat: 'en', name: 'Patrick Hand', tag: '公式/英文 · 工整笔记', file: './public/fonts/PatrickHand-Regular.ttf', sample: 'Clean student math & notes 123', loaded: false , mb: 0.2},
+  { id: 'ArchitectsDaughter', cat: 'en', name: 'Architects Daughter', tag: '公式/英文 · 理工硬笔', file: './public/fonts/ArchitectsDaughter-Regular.ttf', sample: 'E = mc²  V = IR  f = 1/(2πRC)', loaded: false , mb: 0.04},
+  { id: 'NothingYouCouldDo', cat: 'en', name: 'Nothing You Could Do', tag: '公式/英文 · 自然斜体', file: './public/fonts/NothingYouCouldDo-Regular.ttf', sample: 'lim (x→0) sin(x)/x = 1', loaded: false , mb: 0.03},
+  { id: 'BadScript', cat: 'en', name: 'Bad Script', tag: '公式/英文 · 手写斜体', file: './public/fonts/BadScript-Regular.ttf', sample: 'Natural slanted math handwriting', loaded: false , mb: 0.2},
+  { id: 'ReenieBeanie', cat: 'en', name: 'Reenie Beanie', tag: '公式/英文 · 轻快草写', file: './public/fonts/ReenieBeanie-Regular.ttf', sample: 'Quick ballpoint draft notes 012', loaded: false , mb: 0.1},
+  { id: 'MarckScript', cat: 'en', name: 'Marck Script', tag: '公式/英文 · 流畅手写', file: './public/fonts/MarckScript-Regular.ttf', sample: 'Smooth pen formula strokes', loaded: false , mb: 0.08},
+  { id: 'Schoolbell', cat: 'en', name: 'Schoolbell', tag: '公式/英文 · 课堂手写', file: './public/fonts/Schoolbell-Regular.ttf', sample: 'Classroom notebook 123456', loaded: false , mb: 0.05},
+  { id: 'GloriaHallelujah', cat: 'en', name: 'Gloria Hallelujah', tag: '公式/英文 · 随性手写', file: './public/fonts/GloriaHallelujah-Regular.ttf', sample: 'Casual pen lettering ABC 789', loaded: false , mb: 0.06},
+  { id: 'IndieFlower', cat: 'en', name: 'Indie Flower', tag: 'English · Casual', file: './public/fonts/IndieFlower-Regular.ttf', sample: 'Dear friend, writing you a real letter', loaded: false , mb: 0.1},
+  { id: 'HomemadeApple', cat: 'en', name: 'Homemade Apple', tag: 'English · Cursive', file: './public/fonts/HomemadeApple-Regular.ttf', sample: 'Yours sincerely, RealInk Studio', loaded: false , mb: 0.1},
 ];
 
 // Casual student handwriting pool auto-preloaded in background (~460KB total) — avoids stiff print-like fonts!
@@ -212,16 +211,16 @@ const DEFAULT_OPTS = {
   inkRgb: [48, 50, 56],
   pageVariation: true,
   showPageNum: true,
-  fontFamily: 'LongCang',
+  fontFamily: 'ChenYuluoyanThin',
   mixMode: false,
-  mixFonts: ['LongCang'],
+  mixFonts: ['ChenYuluoyanThin'],
   usePersonalGlyphs: true,
 };
 
 const state = {
   fonts: BUILTIN_FONTS.map((f) => ({ ...f })),
   fontFilter: 'all',
-  activeFontId: 'LongCang',
+  activeFontId: 'ChenYuluoyanThin',
   templates: [...BUILTIN_TEMPLATES],
   activeTemplateId: 'notebook-ruled',
   bgImage: null,
@@ -345,26 +344,66 @@ function loadSavedDraft() {
 }
 
 // Lazy-load a font on demand
-async function ensureFontLoaded(fontEntry) {
+// 同一个字体只下载一次；并发点击复用同一个 Promise，避免重复请求
+const _fontInflight = new Map();
+
+async function fetchFontBuffer(fontEntry, onProgress) {
+  const resp = await fetch(fontEntry.file);
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const total = Number(resp.headers.get('content-length') || 0);
+  if (!resp.body || !total) {
+    return new Uint8Array(await resp.arrayBuffer());
+  }
+  const reader = resp.body.getReader();
+  const chunks = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    if (onProgress) onProgress(Math.min(99, Math.round((received / total) * 100)));
+  }
+  const buf = new Uint8Array(received);
+  let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.length; }
+  return buf;
+}
+
+async function ensureFontLoaded(fontEntry, loadOpts = {}) {
   if (fontEntry.loaded) return true;
   if (!fontEntry.file) return true;
-  els.renderToast.textContent = `正在加载字体 ${fontEntry.name}...`;
-  els.renderToast.classList.remove('hidden');
+  if (_fontInflight.has(fontEntry.id)) return _fontInflight.get(fontEntry.id);
+
+  const task = (async () => {
+    if (!loadOpts.silent) {
+      els.renderToast.classList.remove('hidden');
+      els.renderToast.textContent = `正在加载 ${fontEntry.name}（0%）`;
+    }
+    try {
+      const buf = await fetchFontBuffer(fontEntry, (pct) => {
+        if (!loadOpts.silent) els.renderToast.textContent = `正在加载 ${fontEntry.name}（${pct}%）`;
+      });
+      if (buf.byteLength < 8000) return false;
+      const face = new FontFace(fontEntry.id, buf);
+      await face.load();
+      document.fonts.add(face);
+      fontEntry.loaded = true;
+      if (!loadOpts.silent) els.renderToast.textContent = `${fontEntry.name} 已就绪`;
+      return true;
+    } catch {
+      if (!loadOpts.silent) els.renderToast.textContent = `${fontEntry.name} 加载失败`;
+      return false;
+    } finally {
+      if (!loadOpts.silent) setTimeout(() => els.renderToast.classList.add('hidden'), 600);
+    }
+  })();
+
+  _fontInflight.set(fontEntry.id, task);
   try {
-    const resp = await fetch(fontEntry.file);
-    if (!resp.ok) return false;
-    const buf = await resp.arrayBuffer();
-    if (buf.byteLength < 8000) return false;
-    const face = new FontFace(fontEntry.id, buf);
-    await face.load();
-    document.fonts.add(face);
-    fontEntry.loaded = true;
-    return true;
-  } catch {
-    return false;
+    return await task;
   } finally {
-    els.renderToast.textContent = '正在物理渲染...';
-    els.renderToast.classList.add('hidden');
+    _fontInflight.delete(fontEntry.id);
   }
 }
 
@@ -373,7 +412,10 @@ async function selectFont(fontId) {
   if (!entry) return;
   const ok = await ensureFontLoaded(entry);
   if (!ok) {
-    alert(`字体 ${entry.name} 加载失败`);
+    // 不用 alert 阻塞页面，改成短暂提示
+    els.renderToast.textContent = `${entry.name} 加载失败，请重试`;
+    els.renderToast.classList.remove('hidden');
+    setTimeout(() => els.renderToast.classList.add('hidden'), 2200);
     return;
   }
 
@@ -397,9 +439,34 @@ async function selectFont(fontId) {
   scheduleRender(20);
 }
 
+// 空闲时静默预取“优先推荐”字体：用户点开时基本已就绪
+function prefetchRecommendedFonts() {
+  try {
+    const conn = navigator.connection || {};
+    if (conn.saveData) return;
+    if (/2g/i.test(conn.effectiveType || '')) return;
+  } catch {}
+  const queue = state.fonts.filter((f) => f.rec && f.small && !f.loaded).slice(0, 2);
+  if (queue.length === 0) return;
+  const run = async () => {
+    for (const f of queue) {
+      if (f.loaded) continue;
+      try { await ensureFontLoaded(f, { silent: true }); } catch {}
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(() => { run(); }, { timeout: 5000 });
+  else setTimeout(() => { run(); }, 2000);
+}
+
 function renderFontList() {
   els.fontList.innerHTML = '';
-  for (const f of state.fonts) {
+  // “优先推荐”置顶：细体/中性笔感这类更适合模拟手写，且体积小、点开即用
+  const ordered = state.fonts
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => ((b.f.rec ? 1 : 0) - (a.f.rec ? 1 : 0)) || ((a.f.mb || 99) - (b.f.mb || 99)) || (a.i - b.i))
+    .map((x) => x.f);
+  for (const f of ordered) {
     const isSelected = state.opts.mixMode ? state.opts.mixFonts.includes(f.id) : f.id === state.activeFontId;
     if (state.fontFilter !== 'all' && !isSelected) {
       const cat = state.fontFilter;
@@ -410,8 +477,9 @@ function renderFontList() {
       if (!show) continue;
     }
     const div = document.createElement('div');
-    div.className = 'font-item' + (isSelected ? ' active' : '');
-    const statusBadge = f.loaded ? (state.opts.mixMode && isSelected ? '✓ 已参与混排' : f.tag) : `${f.tag} · 点击加载`;
+    div.className = 'font-item' + (isSelected ? ' active' : '') + (f.rec ? ' is-rec' : '');
+    const sizeHint = f.mb && f.mb >= 3 ? ` · ${f.mb}MB` : '';
+    const statusBadge = f.loaded ? (state.opts.mixMode && isSelected ? '✓ 已参与混排' : f.tag) : `${f.tag} · 点击加载${sizeHint}`;
     div.innerHTML = `
       <div class="font-item-top">
         <span class="font-name">${f.name}</span>
@@ -1565,6 +1633,9 @@ async function init() {
       scheduleRender(20);
     }
   });
+
+  // 首屏稳定后再静默预取推荐字体，避免和首次渲染抢带宽
+  prefetchRecommendedFonts();
 }
 
 init();
