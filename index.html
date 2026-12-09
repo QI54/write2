@@ -21,19 +21,7 @@
       </div>
 
       <div class="top-actions">
-        <details class="help-drawer">
-          <summary>使用指引</summary>
-          <div class="help-panel" role="note">
-            <strong>四步写一张纸</strong>
-            <ol>
-              <li>在左侧「内容」里写文字，或载入范文</li>
-              <li>到「字体」挑一支笔，可混排或用自己笔迹</li>
-              <li>在「纸张」选信纸，再到「墨水 / 效果」微调</li>
-              <li>拖纸面四角贴合透视，满意后从右上导出</li>
-            </ol>
-            <p class="help-foot">全部处理都在浏览器本地完成，内容不会上传。</p>
-          </div>
-        </details>
+        <button id="btnDownloadLocal" class="btn btn-secondary" title="下载当前页到本地；手机端点击后自动保存到相册">下载到本地</button>
         <button id="btnExportPdf" class="btn btn-primary">导出 PDF</button>
         <details class="export-more">
           <summary aria-label="更多导出方式">更多</summary>
@@ -80,12 +68,15 @@
               <input id="fileDocInput" type="file" accept=".txt,.md,.docx" hidden />
               <label class="btn-mini" for="fileDiagramInput" title="上传白底电路图 / 波形图 / 草图，自动转墨迹贴合">插图</label>
               <input id="fileDiagramInput" type="file" accept="image/*" hidden />
-            </div>
-            <div class="btn-row">
-              <button id="btnSampleEng" class="btn-mini" title="加载工科 LaTeX 公式范文">工科范文</button>
-              <button id="btnSampleCN" class="btn-mini">中文范文</button>
-              <button id="btnSampleEN" class="btn-mini">英文范文</button>
               <button id="btnClearText" class="btn-mini" title="清空当前输入">清空</button>
+            </div>
+            <div class="sample-block">
+              <span class="sample-label">示例：</span>
+              <div class="btn-row">
+                <button id="btnSampleCN" class="btn-mini">中文稿</button>
+                <button id="btnSampleEN" class="btn-mini">英文稿</button>
+                <button id="btnSampleEng" class="btn-mini" title="加载工科 LaTeX 公式范文">数学稿</button>
+              </div>
             </div>
             <div class="meta-bar">
               <span id="charCount">0 字</span>
@@ -101,13 +92,13 @@
           <div class="font-controls">
             <div class="font-filter-row" id="fontFilterRow" role="group" aria-label="字体分类">
               <button class="filter-pill active" data-cat="all">全部</button>
-              <button class="filter-pill" data-cat="cn">中文日常</button>
-              <button class="filter-pill" data-cat="calli">行楷毛笔</button>
-              <button class="filter-pill" data-cat="en">英文公式</button>
+              <button class="filter-pill" data-cat="cn">中文</button>
+              <button class="filter-pill" data-cat="en">英文</button>
+              <button class="filter-pill" data-cat="formula">公式</button>
+              <button id="btnPersonalFont" class="pill-action" title="一张照片提取自己的笔迹">拍我的字</button>
             </div>
             <div class="btn-row">
               <button id="btnMixMode" class="btn-mini" title="多选 2~3 款手写体逐字随机混排">混合字体</button>
-              <button id="btnPersonalFont" class="btn-mini" title="一张照片提取自己的笔迹">拍我的字</button>
               <label class="btn-mini" for="fileFontInput" title="导入本地 .ttf / .otf 字体">+ 字体文件</label>
               <input id="fileFontInput" type="file" accept=".ttf,.otf,.woff,.woff2" multiple hidden />
             </div>
