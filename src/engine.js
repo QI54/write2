@@ -375,7 +375,18 @@ export function layoutDocument(rawText, opts, diagrams = {}) {
         else if (HALF_CHARS.test(ch)) adv = baseSize * rng.uniform(0.50, 0.62);
         else if (ch === '—' || ch === '…') adv = baseSize * 0.85;
         else if (item.kind === 'strike') adv = baseSize * rng.uniform(0.90, 1.04);
-        else adv = baseSize * rng.uniform(0.75, 0.88) * Math.max(0.84, Math.min(1.12, rhythm));
+        else adv = baseSize * rng.uniform(0.82, 0.92) * Math.max(0.90, Math.min(1.12, rhythm));
+
+        // 字距呼吸：行内越写越紧，标点后留一口气，行尾收拢
+        if (ch !== ' ') {
+          const fill = Math.min(1, curX / usableW);
+          let breath = 1 - 0.02 * fill;
+          const prevCh = i > 0 && items[i - 1] && items[i - 1].kind !== 'math' ? items[i - 1].ch : '';
+          if ('，、；：'.includes(prevCh)) breath *= 1.10;
+          else if ('。！？'.includes(prevCh)) breath *= 1.16;
+          if (NARROW_PUNCT.has(ch)) breath *= 0.95;
+          adv *= breath;
+        }
       }
 
       if (curX + adv > lineLimit && curItems.length > 0) {
@@ -515,6 +526,33 @@ export function extractDiagramInkCanvas(img) {
   return c;
 }
 
+function _hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+// 同字多变体：同一个汉字准备 3 套细微形态，同页内轮换，避免"五次‘的’长得一模一样"
+const _charVariantCache = new Map();
+function getCharVariants(ch, seed) {
+  const key = ch + '|' + seed;
+  let v = _charVariantCache.get(key);
+  if (v) return v;
+  const r = createRng((_hashStr(ch) ^ seed) >>> 0);
+  v = [];
+  for (let i = 0; i < 3; i++) {
+    v.push({
+      s: r.gauss(1, 0.038),
+      sx: r.gauss(1, 0.058),
+      sy: r.gauss(1, 0.05),
+      rot: r.gauss(0, 1.5),
+      dy: r.gauss(0, 0.02),
+    });
+  }
+  _charVariantCache.set(key, v);
+  return v;
+}
+
 function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGlyphs = {}) {
   const maskCanvas = _flatCanvas;
   const ctx = _flatCtx;
@@ -531,6 +569,16 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
   const baselineShift = opts.baselineShift ?? -4;
   const inkDensity = (opts.inkDensity ?? 95) / 100;
   const dryInkProb = (opts.dryInk ?? 8) / 100;
+  // 本页字频：高频字写得快而松，生僻字写得慢而稳（书写节奏）
+  const charFreq = new Map();
+  for (const row of pageLines) {
+    if (!row || row.type !== 'body' || !row.items) continue;
+    for (const it of row.items) {
+      if (it.kind === 'math' || !it.ch) continue;
+      charFreq.set(it.ch, (charFreq.get(it.ch) || 0) + 1);
+    }
+  }
+  const charOcc = new Map();
   const fontFamily = opts.fontFamily || 'LongCang';
   const mixPool = opts.mixMode && Array.isArray(opts.mixFonts) && opts.mixFonts.length > 0 ? opts.mixFonts : [fontFamily];
   // Per-font optical size compensation so smaller fonts (like Bole/ChenYuluoyan) match naturally when mixed!
@@ -567,13 +615,25 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
       opticalScale = getMathFontScale(activeFamily);
     }
 
+    // 书写节奏：本页高频字写得更快更松，生僻字更谨慎
+    const _freq = charFreq.get(ch) || 1;
+    const rush = _freq >= 5 ? 1.38 : _freq >= 3 ? 1.18 : _freq >= 2 ? 1.02 : 0.74;
+
+    // 同字多变体：同一个字每次出现形态略有差别
+    let vp = null;
+    if (/[\u4e00-\u9fa5]/.test(ch)) {
+      const occ = charOcc.get(ch) || 0;
+      charOcc.set(ch, occ + 1);
+      vp = getCharVariants(ch, opts.seed || 2026)[occ % 3];
+    }
+
     // Exact natural human variation matching the photorealistic Python reference
-    const sizeVar = Math.max(0.88, Math.min(1.12, rng.gauss(1.0, 0.042 * jitter)));
-    const fsize = charSize * opticalScale * sizeVar;
-    const sx = Math.max(0.90, Math.min(1.11, rng.gauss(1.0, 0.048 * jitter)));
-    const sy = Math.max(0.91, Math.min(1.10, rng.gauss(1.0, 0.045 * jitter)));
-    const angleDeg = Math.max(-5.8, Math.min(6.0, rng.gauss(0.5 + lineProgress * 0.4, 2.1 * jitter)));
-    const shear = rng.gauss(-0.045, 0.036 * jitter);
+    const sizeVar = Math.max(0.88, Math.min(1.12, rng.gauss(1.0, 0.042 * jitter * rush)));
+    const fsize = charSize * opticalScale * sizeVar * (vp ? vp.s : 1);
+    const sx = Math.max(0.90, Math.min(1.11, rng.gauss(1.0, 0.048 * jitter * rush))) * (vp ? vp.sx : 1);
+    const sy = Math.max(0.91, Math.min(1.10, rng.gauss(1.0, 0.045 * jitter * rush))) * (vp ? vp.sy : 1);
+    const angleDeg = Math.max(-5.8, Math.min(6.0, rng.gauss(0.5 + lineProgress * 0.4, 2.1 * jitter * rush) + (vp ? vp.rot : 0)));
+    const shear = rng.gauss(-0.045, 0.036 * jitter * rush);
 
     // Natural 0.5mm gel-pen ink density (subtle paper grain shows through; never pitch-black toner)
     let alpha = Math.max(0.72, Math.min(0.96, rng.gauss(inkDensity, 0.045) * inkBias));
@@ -596,6 +656,8 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
     } else {
       yPos = baselineY - rng.uniform(1, 5);
     }
+    // 变体自带的轻微起伏，让同一个字每次落笔高度不同
+    if (vp) yPos += vp.dy * charSize;
 
     // Priority 1: Use user's own photographed personal handwriting glyph if extracted!
     if (opts.usePersonalGlyphs && personalGlyphs && personalGlyphs[ch]) {
