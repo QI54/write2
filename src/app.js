@@ -32,10 +32,10 @@ const STYLE_PRESETS = {
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
   { id: 'WenKaiLight', cat: 'cn', name: '霞鹜文楷 细 (WenKai Light)', tag: '极细硬笔 · 中性笔感', file: './public/fonts/LXGWWenKaiLite-Light.woff2', sample: '起笔极轻，像 0.5mm 中性笔划过纸面的细线', loaded: false },
-  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '纤细连笔 · 中性笔感', file: './public/fonts/ChenYuluoyan-2.0-Thin.ttf', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false },
+  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '纤细连笔 · 中性笔感', file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false },
   { id: 'LongCang', cat: 'cn', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
   { id: 'JasonHandwriting1', cat: 'cn', name: '清松手写 1 号 (自然中性笔)', tag: '大学生日常 · 强推', file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false },
-  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '清秀连笔 · 龙藏兜底', file: './public/fonts/ChenYuluoyan-2.0-Thin.ttf', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false },
+  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '清秀连笔 · 龙藏兜底', file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false },
   { id: 'JasonHandwriting2', cat: 'cn', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false },
   { id: 'JasonHandwriting3', cat: 'cn', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false },
   { id: 'JasonHandwriting4', cat: 'cn', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false },
@@ -195,6 +195,29 @@ When we write by hand on real paper, no two characters ever look identical. Ever
 
 Even mathematical formulas like $E = mc^2$ or $\\int_0^\\infty e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2}$ render natively in your active handwriting font and merge directly into the photographed paper grain and shadows.`;
 
+const DEFAULT_OPTS = {
+  seed: 2026,
+  fontSize: 80,
+  numRows: 20,
+  baselineShift: -2,
+  arch: 0,
+  hasTitle: true,
+  indent: true,
+  organicWarp: 0.0,
+  jitter: 1.0,
+  mistakeRate: 1.4,
+  inkDensity: 86,
+  blur: 0.24,
+  dryInk: 10,
+  inkRgb: [48, 50, 56],
+  pageVariation: true,
+  showPageNum: true,
+  fontFamily: 'LongCang',
+  mixMode: false,
+  mixFonts: ['LongCang'],
+  usePersonalGlyphs: true,
+};
+
 const state = {
   fonts: BUILTIN_FONTS.map((f) => ({ ...f })),
   fontFilter: 'all',
@@ -212,28 +235,7 @@ const state = {
   showGrid: false,
   comparing: false,
   renderedCanvas: null,
-  opts: {
-    seed: 2026,
-    fontSize: 80,
-    numRows: 20,
-    baselineShift: -2,
-    arch: 0,
-    hasTitle: true,
-    indent: true,
-    organicWarp: 0.0,
-    jitter: 1.0,
-    mistakeRate: 1.4,
-    inkDensity: 86,
-    blur: 0.24,
-    dryInk: 10,
-    inkRgb: [48, 50, 56],
-    pageVariation: true,
-    showPageNum: true,
-    fontFamily: 'LongCang',
-    mixMode: false,
-    mixFonts: ['LongCang'],
-    usePersonalGlyphs: true,
-  },
+  opts: { ...DEFAULT_OPTS },
 };
 
 const els = {
@@ -264,6 +266,12 @@ const els = {
   btnDownloadLocal: document.getElementById('btnDownloadLocal'),
   btnExportPdf: document.getElementById('btnExportPdf'),
   btnExportAll: document.getElementById('btnExportAll'),
+  btnExportLong: document.getElementById('btnExportLong'),
+  recipeSelect: document.getElementById('recipeSelect'),
+  btnSaveRecipe: document.getElementById('btnSaveRecipe'),
+  btnApplyRecipe: document.getElementById('btnApplyRecipe'),
+  btnDeleteRecipe: document.getElementById('btnDeleteRecipe'),
+  btnResetDefaults: document.getElementById('btnResetDefaults'),
   btnAutoDetect: document.getElementById('btnAutoDetect'),
   btnSampleEng: document.getElementById('btnSampleEng'),
   btnSampleCN: document.getElementById('btnSampleCN'),
@@ -909,7 +917,7 @@ function bindControls() {
     await selectFont('Caveat');
   });
 
-  els.fileFontInput.addEventListener('change', (e) => handleCustomFonts(e.target.files));
+  if (els.fileFontInput) els.fileFontInput.addEventListener('change', (e) => handleCustomFonts(e.target.files));
   els.fileBgInput.addEventListener('change', (e) => {
     if (e.target.files[0]) handleCustomBgUpload(e.target.files[0]);
   });
@@ -1151,8 +1159,177 @@ function bindControls() {
     }
   });
 
+  // 导出长图：多页竖着拼成一张，发朋友圈/小红书更顺手
+  if (els.btnExportLong) {
+    els.btnExportLong.addEventListener('click', async () => {
+      if (!state.bgImage) return;
+      const btn = els.btnExportLong;
+      const original = btn.textContent;
+      btn.disabled = true;
+      const total = state.pages.length;
+      try {
+        const pageCanvases = [];
+        for (let i = 0; i < total; i++) {
+          btn.textContent = `⏳ 长图 (${i + 1}/${total})...`;
+          await new Promise((r) => requestAnimationFrame(r));
+          pageCanvases.push(renderHandwrittenPage({
+            bgImage: state.bgImage,
+            pageLines: state.pages[i],
+            pageNum: i + 1,
+            corners: state.corners,
+            opts: state.opts,
+            pageNumAnchor: state.pageNumAnchor,
+            diagrams: state.diagrams,
+            personalGlyphs: state.personalGlyphs,
+          }));
+        }
+        if (pageCanvases.length === 0) return;
+        const targetW = Math.max(...pageCanvases.map((c) => c.width));
+        const gap = Math.round(targetW * 0.022);
+        const heights = pageCanvases.map((c) => Math.round(c.height * (targetW / c.width)));
+        const totalH = heights.reduce((s, h) => s + h, 0) + gap * (pageCanvases.length - 1);
+        const long = document.createElement('canvas');
+        long.width = targetW;
+        long.height = totalH;
+        const lctx = long.getContext('2d');
+        lctx.fillStyle = '#ffffff';
+        lctx.fillRect(0, 0, long.width, long.height);
+        let y = 0;
+        pageCanvases.forEach((c, i) => {
+          lctx.drawImage(c, 0, y, targetW, heights[i]);
+          y += heights[i] + gap;
+        });
+        downloadCanvas(long, 'Qwrite_长图.jpg');
+        btn.textContent = '✓ 长图已导出';
+        setTimeout(() => { btn.textContent = original; }, 1500);
+      } finally {
+        btn.disabled = false;
+        setTimeout(() => { if (btn.textContent.startsWith('⏳')) btn.textContent = original; }, 200);
+      }
+    });
+  }
+
+  // 配方：把当前字体 + 纸张 + 参数存成一套，一键复现
+  if (els.recipeSelect) {
+    const RECIPE_KEY = 'qwrite_recipes_v1';
+    const readRecipes = () => {
+      try { return JSON.parse(localStorage.getItem(RECIPE_KEY) || '{}'); } catch { return {}; }
+    };
+    const writeRecipes = (obj) => {
+      try { localStorage.setItem(RECIPE_KEY, JSON.stringify(obj)); } catch {}
+    };
+    const refreshRecipeOptions = () => {
+      const recipes = readRecipes();
+      const names = Object.keys(recipes);
+      els.recipeSelect.innerHTML = '<option value="">已保存的配方…</option>' +
+        names.map((n) => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+    };
+
+    els.btnSaveRecipe.addEventListener('click', () => {
+      const name = (prompt('给这套配方起个名字：') || '').trim();
+      if (!name) return;
+      const recipes = readRecipes();
+      recipes[name] = {
+        opts: JSON.parse(JSON.stringify(state.opts)),
+        fontId: state.activeFontId,
+        templateId: state.activeTemplateId,
+        inkRgb: [...(state.opts.inkRgb || [48, 50, 56])],
+      };
+      writeRecipes(recipes);
+      refreshRecipeOptions();
+      els.recipeSelect.value = name;
+    });
+
+    els.btnApplyRecipe.addEventListener('click', async () => {
+      const name = els.recipeSelect.value;
+      if (!name) { alert('先在下拉里选一个配方'); return; }
+      const rec = readRecipes()[name];
+      if (!rec) return;
+      Object.assign(state.opts, rec.opts || {});
+      if (rec.inkRgb) state.opts.inkRgb = [...rec.inkRgb];
+      if (rec.fontId) {
+        const f = state.fonts.find((x) => x.id === rec.fontId);
+        if (f) {
+          const ok = await ensureFontLoaded(f);
+          if (ok) { state.activeFontId = f.id; state.opts.fontFamily = f.id; }
+        }
+      }
+      if (rec.templateId) {
+        const tpl = state.templates.find((t) => t.id === rec.templateId);
+        if (tpl) {
+          state.activeTemplateId = tpl.id;
+          const img = await loadImage(tpl.src);
+          state.bgImage = img;
+          state.corners = tpl.corners.map((p) => [...p]);
+          state.pageNumAnchor = tpl.pageNumAnchor ? [...tpl.pageNumAnchor] : null;
+          renderTemplateList();
+        }
+      }
+      syncInkSwatchFromState();
+      syncControlsFromState();
+      renderFontList();
+      relayout();
+      scheduleRender(20);
+    });
+
+    els.btnDeleteRecipe.addEventListener('click', () => {
+      const name = els.recipeSelect.value;
+      if (!name) return;
+      const recipes = readRecipes();
+      delete recipes[name];
+      writeRecipes(recipes);
+      refreshRecipeOptions();
+    });
+
+    refreshRecipeOptions();
+  }
+
+  // 恢复默认参数
+  if (els.btnResetDefaults) {
+    els.btnResetDefaults.addEventListener('click', () => {
+      Object.assign(state.opts, JSON.parse(JSON.stringify(DEFAULT_OPTS)));
+      state.opts.fontFamily = state.activeFontId;
+      syncInkSwatchFromState();
+      syncControlsFromState();
+      relayout();
+      scheduleRender(20);
+    });
+  }
+
+  // 面板宽度可拖拽（仅桌面端；窄屏是底部面板，不适用）
+  (function initDrawerResize() {
+    const resizer = document.getElementById('drawerResizer');
+    const drawerEl = document.querySelector('.drawer');
+    if (!resizer || !drawerEl) return;
+    const WIDTH_KEY = 'qwrite_drawer_w';
+    const clampW = (w) => Math.max(320, Math.min(680, w));
+    try {
+      const saved = parseInt(localStorage.getItem(WIDTH_KEY) || '', 10);
+      if (!Number.isNaN(saved)) drawerEl.style.width = clampW(saved) + 'px';
+    } catch {}
+    let dragging = false, startX = 0, startW = 0;
+    resizer.addEventListener('mousedown', (e) => {
+      if (window.innerWidth <= 960) return;
+      dragging = true;
+      startX = e.clientX;
+      startW = drawerEl.getBoundingClientRect().width;
+      document.body.style.userSelect = 'none';
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      drawerEl.style.width = clampW(startW + (e.clientX - startX)) + 'px';
+    });
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      document.body.style.userSelect = '';
+      try { localStorage.setItem(WIDTH_KEY, String(Math.round(drawerEl.getBoundingClientRect().width))); } catch {}
+    });
+  })();
+
   // Plotter-style Multi-Font Mixing toggle
-  els.btnMixMode.addEventListener('click', async () => {
+  if (els.btnMixMode) els.btnMixMode.addEventListener('click', async () => {
     state.opts.mixMode = !state.opts.mixMode;
     els.btnMixMode.classList.toggle('active', state.opts.mixMode);
     if (state.opts.mixMode && state.opts.mixFonts.length < 2) {
