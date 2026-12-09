@@ -31,6 +31,8 @@ const STYLE_PRESETS = {
 
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
+  { id: 'WenKaiLight', cat: 'cn', name: '霞鹜文楷 细 (WenKai Light)', tag: '极细硬笔 · 中性笔感', file: './public/fonts/LXGWWenKaiLite-Light.woff2', sample: '起笔极轻，像 0.5mm 中性笔划过纸面的细线', loaded: false },
+  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '纤细连笔 · 中性笔感', file: './public/fonts/ChenYuluoyan-2.0-Thin.ttf', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false },
   { id: 'LongCang', cat: 'cn', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.ttf', sample: '走好我们这一代人的长征路 2026', loaded: false },
   { id: 'JasonHandwriting1', cat: 'cn', name: '清松手写 1 号 (自然中性笔)', tag: '大学生日常 · 强推', file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false },
   { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '清秀连笔 · 龙藏兜底', file: './public/fonts/ChenYuluoyan-2.0-Thin.ttf', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false },
@@ -64,6 +66,54 @@ const BUILTIN_FONTS = [
 const MATH_HAND_PRELOAD_IDS = ['Caveat', 'Kalam', 'NothingYouCouldDo', 'BadScript', 'ReenieBeanie'];
 
 const BUILTIN_TEMPLATES = [
+  {
+    id: 'notebook-ruled',
+    name: '横线笔记本',
+    src: './public/templates/notebook-ruled.jpg',
+    rows: 22,
+    arch: 2,
+    baselineShift: -6,
+    fontSize: 82,
+    corners: [
+      [150, 300],
+      [1230, 315],
+      [1250, 1905],
+      [95, 1895],
+    ],
+    pageNumAnchor: null,
+  },
+  {
+    id: 'paper-folded',
+    name: '折痕草稿纸',
+    src: './public/templates/paper-folded.jpg',
+    rows: 20,
+    arch: 0,
+    baselineShift: -4,
+    fontSize: 84,
+    corners: [
+      [70, 130],
+      [1290, 140],
+      [1300, 1905],
+      [30, 1900],
+    ],
+    pageNumAnchor: null,
+  },
+  {
+    id: 'paper-pen',
+    name: '执笔白纸',
+    src: './public/templates/paper-pen.jpg',
+    rows: 20,
+    arch: 0,
+    baselineShift: -4,
+    fontSize: 84,
+    corners: [
+      [90, 150],
+      [1300, 160],
+      [1310, 1900],
+      [45, 1895],
+    ],
+    pageNumAnchor: null,
+  },
   {
     id: 'generic-letter',
     name: '通用实拍信纸',
@@ -150,7 +200,7 @@ const state = {
   fontFilter: 'all',
   activeFontId: 'LongCang',
   templates: [...BUILTIN_TEMPLATES],
-  activeTemplateId: 'generic-letter',
+  activeTemplateId: 'notebook-ruled',
   bgImage: null,
   corners: BUILTIN_TEMPLATES[0].corners.map((p) => [...p]),
   pageNumAnchor: BUILTIN_TEMPLATES[0].pageNumAnchor,
@@ -211,6 +261,7 @@ const els = {
   btnRandomSeed: document.getElementById('btnRandomSeed'),
   btnCopyCurrent: document.getElementById('btnCopyCurrent'),
   btnExportCurrent: document.getElementById('btnExportCurrent'),
+  btnDownloadLocal: document.getElementById('btnDownloadLocal'),
   btnExportPdf: document.getElementById('btnExportPdf'),
   btnExportAll: document.getElementById('btnExportAll'),
   btnAutoDetect: document.getElementById('btnAutoDetect'),
@@ -342,7 +393,14 @@ function renderFontList() {
   els.fontList.innerHTML = '';
   for (const f of state.fonts) {
     const isSelected = state.opts.mixMode ? state.opts.mixFonts.includes(f.id) : f.id === state.activeFontId;
-    if (state.fontFilter !== 'all' && !isSelected && f.cat && f.cat !== state.fontFilter) continue;
+    if (state.fontFilter !== 'all' && !isSelected) {
+      const cat = state.fontFilter;
+      let show = false;
+      if (cat === 'cn') show = f.cat === 'cn' || f.cat === 'calli';
+      else if (cat === 'formula') show = /公式|math|∫|∑|λ|∂/i.test(f.tag || '');
+      else show = f.cat === cat;
+      if (!show) continue;
+    }
     const div = document.createElement('div');
     div.className = 'font-item' + (isSelected ? ' active' : '');
     const statusBadge = f.loaded ? (state.opts.mixMode && isSelected ? '✓ 已参与混排' : f.tag) : `${f.tag} · 点击加载`;
@@ -956,6 +1014,21 @@ function bindControls() {
     downloadCanvas(state.renderedCanvas, `RealInk_Page_${state.currentPage + 1}.jpg`);
   });
 
+  if (els.btnDownloadLocal) {
+    els.btnDownloadLocal.addEventListener('click', () => {
+      if (!state.renderedCanvas) return;
+      const btn = els.btnDownloadLocal;
+      const original = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '正在保存…';
+      downloadCanvas(state.renderedCanvas, `Qwrite_第${state.currentPage + 1}页.jpg`);
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = original;
+      }, 1200);
+    });
+  }
+
   // Export all pages as a single multi-page high-res PDF (pure JS, zero deps!)
   els.btnExportPdf.addEventListener('click', async () => {
     if (!state.bgImage) return;
@@ -1272,7 +1345,7 @@ async function init() {
   const initTplId =
     draft && draft.activeTemplateId && state.templates.some((t) => t.id === draft.activeTemplateId)
       ? draft.activeTemplateId
-      : 'generic-letter';
+      : 'notebook-ruled';
   await selectTemplate(initTplId, { skipSave: true });
 
   // Re-apply saved draft physics/layout parameters on top of template defaults
