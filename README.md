@@ -1,6 +1,6 @@
 <div align="center">
 
-# ✒️ RealInk
+# Qwrite
 
 **Pure Client-Side Photorealistic Handwriting & Engineering Math Synthesizer**  
 **纯前端实拍级手写文档与工科公式物理合成引擎（零后端 / 打开即用）**
