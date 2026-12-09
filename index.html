@@ -12,7 +12,7 @@
 
     <!-- ============ 顶栏 ============ -->
     <header class="topbar">
-      <div class="brand">Qwrite <span class="badge">v1.2</span></div>
+      <div class="brand"><span class="brand-q">Q</span>write <span class="badge">v1.2</span></div>
 
       <div class="canvas-tools" role="group" aria-label="画布工具">
         <button id="btnRandomSeed" class="tool-btn" title="重新生成随机字迹抖动与涂改位置">重掷字迹</button>
@@ -29,6 +29,7 @@
             <button id="btnCopyCurrent" role="menuitem">复制图片</button>
             <button id="btnExportCurrent" role="menuitem">当前页 JPG</button>
             <button id="btnExportAll" role="menuitem">全部 JPG</button>
+            <button id="btnExportLong" role="menuitem">导出长图</button>
           </div>
         </details>
       </div>
@@ -55,6 +56,7 @@
 
       <!-- 弹出面板：从工具条旁抽出，盖在舞台左侧，不挤压中间的纸 -->
       <div class="drawer">
+        <div class="drawer-resizer" id="drawerResizer" title="拖动调整面板宽度"></div>
         <!-- 内容 -->
         <div class="tab-panel" id="panel-content">
           <div class="panel-head"><h3>文本内容</h3></div>
@@ -97,9 +99,7 @@
               <button class="filter-pill" data-cat="formula">公式</button>
               <button id="btnPersonalFont" class="pill-action" title="一张照片提取自己的笔迹">拍我的字</button>
             </div>
-            <div class="btn-row">
-              <button id="btnMixMode" class="btn-mini" title="多选 2~3 款手写体逐字随机混排">混合字体</button>
-              <label class="btn-mini" for="fileFontInput" title="导入本地 .ttf / .otf 字体">+ 字体文件</label>
+            <div class="btn-row" hidden>
               <input id="fileFontInput" type="file" accept=".ttf,.otf,.woff,.woff2" multiple hidden />
             </div>
             <div id="personalStatus" class="personal-status hidden">
@@ -164,6 +164,15 @@
           <div class="toggle-row">
             <label><input id="ctrlPageVar" type="checkbox" checked /> 翻页实拍波动（微旋 / 曝光差）</label>
             <label><input id="ctrlPageNum" type="checkbox" checked /> 自动手写页码</label>
+          </div>
+          <div class="recipe-row">
+            <select id="recipeSelect" class="recipe-select" aria-label="已保存的配方">
+              <option value="">已保存的配方…</option>
+            </select>
+            <button id="btnSaveRecipe" class="btn-mini">存为配方</button>
+            <button id="btnApplyRecipe" class="btn-mini">应用</button>
+            <button id="btnDeleteRecipe" class="btn-mini">删除</button>
+            <button id="btnResetDefaults" class="btn-mini btn-accent">恢复默认</button>
           </div>
         </div>
       </div>
