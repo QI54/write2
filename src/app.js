@@ -268,6 +268,11 @@ const els = {
   btnExportPdf: document.getElementById('btnExportPdf'),
   btnExportAll: document.getElementById('btnExportAll'),
   btnExportLong: document.getElementById('btnExportLong'),
+  btnZoomIn: document.getElementById('btnZoomIn'),
+  btnZoomOut: document.getElementById('btnZoomOut'),
+  btnZoomFit: document.getElementById('btnZoomFit'),
+  zoomLabel: document.getElementById('zoomLabel'),
+  canvasWrap: document.getElementById('canvasWrap'),
   recipeSelect: document.getElementById('recipeSelect'),
   btnSaveRecipe: document.getElementById('btnSaveRecipe'),
   btnApplyRecipe: document.getElementById('btnApplyRecipe'),
@@ -376,12 +381,6 @@ async function ensureFontLoaded(fontEntry, loadOpts = {}) {
   if (fontEntry.loaded) return true;
   if (!fontEntry.file) return true;
   if (_fontInflight.has(fontEntry.id)) return _fontInflight.get(fontEntry.id);
-  // 同一字体文件被多个条目共用时，复用已加载的同文件 FontFace，避免重名冲突
-  const shared = state.fonts.find((f) => f !== fontEntry && f.loaded && f.file === fontEntry.file);
-  if (shared) {
-    fontEntry.loaded = true;
-    return true;
-  }
 
   const task = (async () => {
     if (!loadOpts.silent) {
@@ -472,13 +471,23 @@ function prefetchRecommendedFonts() {
   else setTimeout(() => { run(); }, 2000);
 }
 
+// 字体收藏：存 localStorage，收藏字体优先展示
+const FAV_KEY = 'qwrite_fav_fonts_v1';
+function loadFavFonts() {
+  try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch { return new Set(); }
+}
+function saveFavFonts(set) {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); } catch {}
+}
+let favFonts = loadFavFonts();
+
 function renderFontList() {
   els.fontList.innerHTML = '';
   // “优先推荐”置顶：细体/中性笔感这类更适合模拟手写，且体积小、点开即用
   const ordered = state.fonts
     .filter((f) => !f.hidden)
     .map((f, i) => ({ f, i }))
-    .sort((a, b) => ((b.f.rec ? 1 : 0) - (a.f.rec ? 1 : 0)) || ((a.f.mb || 99) - (b.f.mb || 99)) || (a.i - b.i))
+    .sort((a, b) => ((favFonts.has(b.f.id) ? 1 : 0) - (favFonts.has(a.f.id) ? 1 : 0)) || ((b.f.rec ? 1 : 0) - (a.f.rec ? 1 : 0)) || ((a.f.mb || 99) - (b.f.mb || 99)) || (a.i - b.i))
     .map((x) => x.f);
   for (const f of ordered) {
     const isSelected = state.opts.mixMode ? state.opts.mixFonts.includes(f.id) : f.id === state.activeFontId;
@@ -496,11 +505,19 @@ function renderFontList() {
     const statusBadge = f.loaded ? (state.opts.mixMode && isSelected ? '✓ 已参与混排' : f.tag) : `${f.tag} · 点击加载${sizeHint}`;
     div.innerHTML = `
       <div class="font-item-top">
+        <button class="font-fav${favFonts.has(f.id) ? ' active' : ''}" data-fav="${f.id}" title="${favFonts.has(f.id) ? '取消收藏' : '收藏字体'}" aria-label="收藏字体">★</button>
         <span class="font-name">${f.name}</span>
         <span class="font-tag">${statusBadge}</span>
       </div>
       <div class="font-preview" style="font-family: '${f.id}', serif">${f.sample}</div>
     `;
+    const favBtn = div.querySelector('.font-fav');
+    if (favBtn) favBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (favFonts.has(f.id)) favFonts.delete(f.id); else favFonts.add(f.id);
+      saveFavFonts(favFonts);
+      renderFontList();
+    });
     div.addEventListener('click', () => selectFont(f.id));
     els.fontList.appendChild(div);
   }
@@ -1378,6 +1395,24 @@ function bindControls() {
     });
   }
 
+  // 画布缩放：只做 CSS 变换，不改 canvas 像素尺寸，角点拖拽坐标由 getBoundingClientRect 自动适配
+  (function initCanvasZoom() {
+    const wrap = els.canvasWrap;
+    if (!wrap || !els.zoomLabel) return;
+    const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+    let idx = 2;
+    const apply = (animate) => {
+      if (!animate) wrap.classList.add('zooming');
+      wrap.style.transform = `scale(${STEPS[idx]})`;
+      els.zoomLabel.textContent = Math.round(STEPS[idx] * 100) + '%';
+      if (!animate) requestAnimationFrame(() => wrap.classList.remove('zooming'));
+    };
+    apply(true);
+    if (els.btnZoomIn) els.btnZoomIn.addEventListener('click', () => { if (idx < STEPS.length - 1) { idx++; apply(true); } });
+    if (els.btnZoomOut) els.btnZoomOut.addEventListener('click', () => { if (idx > 0) { idx--; apply(true); } });
+    if (els.btnZoomFit) els.btnZoomFit.addEventListener('click', () => { idx = 2; apply(true); });
+  })();
+
   // 面板宽度可拖拽（仅桌面端；窄屏是底部面板，不适用）
   (function initDrawerResize() {
     const resizer = document.getElementById('drawerResizer');
@@ -1589,14 +1624,18 @@ async function init() {
   state.personalGlyphs = await loadPersonalGlyphs();
   if (state._updatePersonalStatusUI) state._updatePersonalStatusUI();
 
-  // Always load default CJK fallback font first, plus restored font if different
-  await ensureFontLoaded(state.fonts[0]);
-  if (draft && draft.activeFontId && draft.activeFontId !== state.fonts[0].id) {
-    const savedFont = state.fonts.find((f) => f.id === draft.activeFontId);
-    if (savedFont && (await ensureFontLoaded(savedFont))) {
-      state.activeFontId = savedFont.id;
-      state.opts.fontFamily = savedFont.id;
-      state.opts.mixFonts = [savedFont.id];
+  // 先静默备好缺字兜底字体，再加载当前应使用的字体，避免刷新时字体闪烁切换
+  const defaultFontId = 'ChenYuluoyanThin';
+  const fallbackFont = state.fonts.find((f) => f.id === 'LXGWWenKaiLiteLight');
+  if (fallbackFont) await ensureFontLoaded(fallbackFont, { silent: true });
+  const wantedId = (draft && draft.activeFontId) || defaultFontId;
+  const wantedFont = state.fonts.find((f) => f.id === wantedId) || state.fonts.find((f) => f.id === defaultFontId);
+  if (wantedFont) {
+    const ok = await ensureFontLoaded(wantedFont, { silent: true });
+    if (ok) {
+      state.activeFontId = wantedFont.id;
+      state.opts.fontFamily = wantedFont.id;
+      state.opts.mixFonts = [wantedFont.id];
     }
   }
   renderFontList();
