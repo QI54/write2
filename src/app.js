@@ -31,6 +31,8 @@ const STYLE_PRESETS = {
 
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
+  // 隐藏的兜底字体：辰宇落雁缺字时用，同为极细硬笔风格（不显示在字体列表）
+  { id: 'LXGWWenKaiLiteLight', cat: 'cn', name: '文楷细体(兜底)', tag: '', file: './public/fonts/LXGWWenKaiLite-Light.woff2', sample: '', loaded: false, hidden: true, mb: 1.8, rec: true, small: true },
   { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '优先推荐 · 纤细连笔 · 中性笔感', rec: true, file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false , mb: 1.8},
   { id: 'LongCang', cat: 'cn', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.woff2', sample: '走好我们这一代人的长征路 2026', loaded: false , mb: 2.8},
   { id: 'JasonHandwriting1', cat: 'cn', name: '清松手写 1 号 (自然中性笔)', tag: '优先推荐 · 大学生日常 · 强推', rec: true, file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false , mb: 7.0},
@@ -374,6 +376,12 @@ async function ensureFontLoaded(fontEntry, loadOpts = {}) {
   if (fontEntry.loaded) return true;
   if (!fontEntry.file) return true;
   if (_fontInflight.has(fontEntry.id)) return _fontInflight.get(fontEntry.id);
+  // 同一字体文件被多个条目共用时，复用已加载的同文件 FontFace，避免重名冲突
+  const shared = state.fonts.find((f) => f !== fontEntry && f.loaded && f.file === fontEntry.file);
+  if (shared) {
+    fontEntry.loaded = true;
+    return true;
+  }
 
   const task = (async () => {
     if (!loadOpts.silent) {
@@ -410,6 +418,11 @@ async function ensureFontLoaded(fontEntry, loadOpts = {}) {
 async function selectFont(fontId) {
   const entry = state.fonts.find((f) => f.id === fontId);
   if (!entry) return;
+  // 辰宇落雁缺字多，先静默备好兜底字体，保证缺字也能同一笔迹风格
+  if (fontId === 'ChenYuluoyanThin' || fontId === 'ChenYuluoyan') {
+    const fb = state.fonts.find((f) => f.id === 'LXGWWenKaiLiteLight');
+    if (fb && !fb.loaded) ensureFontLoaded(fb, { silent: true });
+  }
   const ok = await ensureFontLoaded(entry);
   if (!ok) {
     // 不用 alert 阻塞页面，改成短暂提示
@@ -463,6 +476,7 @@ function renderFontList() {
   els.fontList.innerHTML = '';
   // “优先推荐”置顶：细体/中性笔感这类更适合模拟手写，且体积小、点开即用
   const ordered = state.fonts
+    .filter((f) => !f.hidden)
     .map((f, i) => ({ f, i }))
     .sort((a, b) => ((b.f.rec ? 1 : 0) - (a.f.rec ? 1 : 0)) || ((a.f.mb || 99) - (b.f.mb || 99)) || (a.i - b.i))
     .map((x) => x.f);
