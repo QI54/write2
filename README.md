@@ -1,70 +1,83 @@
-<div align="center">
-
 # Qwrite
 
-**Pure Client-Side Photorealistic Handwriting & Engineering Math Synthesizer**  
-**纯前端实拍级手写文档与工科公式物理合成引擎（零后端 / 打开即用）**
+> 把一段文字，变成一张「像是手写在真纸上的」图片。
+> 打开网页就能用，不上传、不安装、不联网也能算。
 
-[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Try_Now_in_Browser-2563eb?style=for-the-badge)](https://crh2007530.github.io/RealInk/)
-[![Zero Dependencies](https://img.shields.io/badge/Zero_Dependencies-Pure_HTML5_Canvas-10b981?style=for-the-badge)](#)
-[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](./LICENSE)
+![Qwrite 效果预览](./public/hero-showcase.jpg)
 
-<br/>
-
-<img src="./public/hero-showcase.jpg" alt="RealInk Showcase" width="96%"/>
-
-<br/>
-
-**[🌐 Online Demo (GitHub Pages)](https://crh2007530.github.io/RealInk/) · [🇨🇳 国内加速预览](http://8.137.101.90/ink/) · [📖 中文说明](#-中文简介)**
-
-</div>
+[打开 Qwrite →](https://QI54.github.io/write2/) · [中文说明](#中文说明) · [本地运行](#本地运行)
 
 ---
 
-## ✨ Why RealInk?
+## 它解决什么
 
-Most handwriting generators render uniform text onto flat white PNGs—making them look obviously computer-generated. **RealInk** runs **100% locally in your browser** (zero server uploads, zero build step, zero npm dependencies) and simulates real smartphone-photographed notebook pages:
+大多数"手写生成器"只是把字印在白底图片上——一眼假。
 
-- **📐 8-DOF Perspective Homography**: Upload *any* real photo of blank ruled paper, drag the 4 corner handles (or click **Auto-Detect Paper**), and ink warps seamlessly onto the exact perspective plane & ruled lines at **2K HD supersampling (`1534×2048`)**.
-- **🧮 Full Engineering LaTeX Math Engine (Pure Canvas)**:
-  - Native 2D handwritten **matrices & determinants** (`pmatrix`, `bmatrix`, `vmatrix`, `Bmatrix`), curly-brace **piecewise functions** (`cases`), stacked **limits / sums / products** (`\lim`, `\sum`, `\prod`), definite & **closed contour integrals** (`\int`, `\iint`, `\oint`).
-  - Hand-drawn **vector arrows** (`\vec`), time derivatives (`\dot`, `\ddot`), unit hats (`\hat`), partial derivatives (`\partial`), gradients (`\nabla`), phasor angles (`\angle`), Ohms (`\Omega`), and hand-drawn **`\boxed{...}`** answer frames.
-  - **Paste directly from ChatGPT / DeepSeek / Doubao**: automatically recognizes bare LaTeX without `$` delimiters and mixed CJK + math lines.
-- **🔀 Plotter-Style Multi-Font Mixing & 26 Built-in Fonts**:
-  - 14 natural Chinese handwriting fonts (`ChenYuluoyan 2.0`, `JasonHandwriting 1–5`, `LongCang`, `NaikaiFont`, `Bole`, `KleeOne`, etc.) + 12 casual English/math handwriting fonts (`Caveat`, `Kalam`, `NothingYouCouldDo`, `BadScript`, `ReenieBeanie`, etc.).
-  - Supports **custom `.ttf / .otf` upload** and **1-Photo Personal Handwriting Extraction** (write 48 high-frequency characters on a sheet, snap 1 photo, and blend your own real handwriting into generated pages).
-- **🔬 Physically-Inspired Ink & Human Cadence**:
-  - Human wrist-reset baseline cadence, per-word kerning rhythm, organic slant & ink-flow variation, natural mistake cross-outs (slash, scribble & circular blot), multiply paper-fiber absorption, and multi-page camera micro-variation.
-- **📄 One-Click Multi-Page PDF & 2K JPG Export** (pure JS, mobile & desktop responsive).
+Qwrite 走的是另一条路：先准备一张**真实拍摄的纸**，再把字**一笔一笔按人的习惯写上去**——字有大小起伏、行有手腕摆动、墨有浓淡、偶尔还会划掉重写。写完后整张纸还会带一点拍摄时的透视和光照差。
+
+所有计算都在你的浏览器里完成。文字不会离开你的电脑。
 
 ---
 
-## 🚀 Quick Start
+## 三步出图
 
-No Node.js, no Python backend, no build step required:
+| 步骤 | 你要做的事 | Qwrite 在背后做的事 |
+| :--- | :--- | :--- |
+| **1 · 写** | 在左侧贴文字、笔记或心得，第一行自动当标题 | 按标点分行、断行避头尾，模拟真实书写节奏 |
+| **2 · 挑** | 选一支笔（字体）、一张纸、一点墨水浓淡 | 逐字重组笔画：轻微倾斜、大小浮动、墨色变化 |
+| **3 · 取** | 点「下载到本地」或「导出 PDF」 | 2K 超清渲染，多页可拼成长图 |
 
-1. **Try Online**: Open **[https://crh2007530.github.io/RealInk/](https://crh2007530.github.io/RealInk/)** directly on desktop or mobile.
-2. **Run Locally**:
-   ```bash
-   git clone https://github.com/crh2007530/RealInk.git
-   cd RealInk
-   python -m http.server 8765
-   # Open http://127.0.0.1:8765/
-   ```
+不需要理解任何参数也可以直接出图；想细调的话，墨水和效果面板都留着。
 
 ---
 
-## 📖 中文简介
+## 能写什么
 
-**RealInk** 是一个完全运行在浏览器本地的**实拍级手写笔记与工科公式排版工具**（纯 HTML5 Canvas + 原生 ES Modules，无需安装、无后端、数据不上传服务器）：
-
-- **实拍纸张透视贴合**：内置实拍信纸/本子/稿纸底图，支持上传你自己的空白纸照片，8 自由度单应透视变换 + **2K 超清输出**，字脚精准贴合横线。
-- **全工科手写公式引擎**：原生支持高数极限/定积分/闭合环路积分、分段函数大括号、线代二维矩阵与行列式、大学物理向量箭头/时间导数/偏导梯度、电路相量与 `\boxed` 手绘答案框；**直接复制豆包 / DeepSeek / ChatGPT 解题内容即可自动识别裸 LaTeX 公式**。
-- **26 款自然手写字库 + 写字机多字库混排**：内置辰宇落雁体 2.0、清松手写 1~5 号、龙藏体、内海手写体等 14 款中文字库 + 12 款随性英文/公式字库，支持上传自定义 `.ttf/.otf` 与「📸 拍我的字」个人高频字提取。
-- **支持插入白底工科电路图/波形图**（自动去白底提墨迹并透视融合进纸面）与**纯前端多页 PDF / 批量 JPG 导出**。
+- **中文长文**：课程心得、读书笔记、作业、随手记。同一个字每次出现形态略有不同，不会像印章。
+- **工科公式**：直接从 AI 对话里复制即可，裸 LaTeX 也能识别。
+  - 矩阵与行列式、分段函数大括号、极限与累加、定积分与闭合环路积分
+  - 向量箭头、偏导与梯度、相角、电阻符号、手绘 `\boxed{}` 答案框
+- **英文笔记**：12 款随性英文字体，公式里的数字和字母自动换成手写体。
+- **自己的字**：写 48 个高频字拍一张照，Qwrite 提取笔迹后就能用你的字来写。
+- **自己的纸**：上传一张空白本子照片，自动检测四角，把字贴到真实横线上。
+- **插图**：白底电路图、波形图、草图都能去白底提墨迹，融进纸面。
 
 ---
 
-## ⭐ Star History & Contributing
+## 中文说明
 
-If RealInk saved you time or inspired your own Canvas / graphics project, please consider giving it a **⭐ Star**! Issues and PRs for new math symbols, paper templates, or open-source handwriting fonts are always welcome.
+**Qwrite** 是一个纯前端的实拍级手写文档合成工具。技术上是 HTML5 Canvas + 原生 ES Modules，没有后端、没有构建步骤、没有 npm 依赖。
+
+几个设计上的取舍：
+
+- **透视贴合**：8 自由度单应变换，把字映射到纸面的真实平面，输出 1534×2048 的 2K 画面。
+- **拟真细节**：手腕每写几个字会微调一次角度；行内字距随句子长短自然收放；高频字写得松、生僻字写得稳；同一字准备多套形态轮换；墨水浓淡和断墨按笔压变化。
+- **缺字兜底**：个别开源字库本身收字不全，Qwrite 会自动切到同为极细硬笔的备选字体，不会出现宋体混进手写字里的情况。
+- **本地优先**：草稿自动存在浏览器里，刷新不丢；导出支持当前页 JPG、全部 JPG、长图、多页 PDF。
+
+---
+
+## 本地运行
+
+不需要 Node，也不需要打包：
+
+```bash
+git clone https://github.com/QI54/write2.git
+cd write2
+python -m http.server 8765
+# 浏览器打开 http://127.0.0.1:8765/
+```
+
+字体按需加载，首次点选某款字体时会下载字体文件，之后走浏览器缓存。
+
+---
+
+## 字体来源
+
+内置手写字体来自各开源项目（OFL / 免费授权），包括辰宇落雁、清松手写、龙藏体、内海手写体、克莱硬笔、霞鹜文楷，以及 Caveat、Kalam 等英文字体。各字体版权归原作者所有。
+
+---
+
+## 许可
+
+MIT · 随便用，改了记得说一声。
