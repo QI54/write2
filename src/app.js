@@ -33,10 +33,10 @@ const STYLE_PRESETS = {
 const BUILTIN_FONTS = [
   // 隐藏的兜底字体：辰宇落雁缺字时用，同为极细硬笔风格（不显示在字体列表）
   { id: 'LXGWWenKaiLiteLight', cat: 'cn', name: '文楷细体(兜底)', tag: '', file: './public/fonts/LXGWWenKaiLite-Light.woff2', sample: '', loaded: false, hidden: true, mb: 1.8, rec: true, small: true },
-  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '优先推荐 · 纤细连笔 · 中性笔感', rec: true, file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false , mb: 1.8},
+  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '优先推荐 · 纤细连笔 · 中性笔感', rec: true, file: './public/fonts/ChenYuluoyan-Thin.woff2?v=2', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false , mb: 1.8},
   { id: 'LongCang', cat: 'cn', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.woff2', sample: '走好我们这一代人的长征路 2026', loaded: false , mb: 2.8},
   { id: 'JasonHandwriting1', cat: 'cn', name: '清松手写 1 号 (自然中性笔)', tag: '优先推荐 · 大学生日常 · 强推', rec: true, file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false , mb: 7.0},
-  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '优先推荐 · 清秀连笔 · 龙藏兜底', rec: true, small: true, file: './public/fonts/ChenYuluoyan-Thin.woff2', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false , mb: 1.8},
+  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '优先推荐 · 清秀连笔 · 龙藏兜底', rec: true, small: true, file: './public/fonts/ChenYuluoyan-Thin.woff2?v=2', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false , mb: 1.8},
   { id: 'JasonHandwriting2', cat: 'cn', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false , mb: 5.9},
   { id: 'JasonHandwriting3', cat: 'cn', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false , mb: 4.3},
   { id: 'JasonHandwriting4', cat: 'cn', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false , mb: 8.0},
