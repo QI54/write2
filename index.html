@@ -192,7 +192,13 @@
             <span id="pagerLabel">第 1 / 1 页</span>
             <button id="btnNextPage" class="btn-icon" aria-label="下一页">▶</button>
           </div>
-          <p class="stage-hint">拖动纸面四个角点，可贴合任意实拍纸张的透视</p>
+          
+          <div class="zoom-controls" aria-label="画布缩放">
+            <button id="btnZoomOut" class="btn-icon" aria-label="缩小">−</button>
+            <button id="btnZoomFit" class="zoom-fit" title="适配窗口">适配</button>
+            <span id="zoomLabel">100%</span>
+            <button id="btnZoomIn" class="btn-icon" aria-label="放大">+</button>
+          </div>
           <div id="renderStats" class="render-stats">就绪</div>
         </div>
       </main>
