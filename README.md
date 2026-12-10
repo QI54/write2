@@ -10,13 +10,7 @@
 [![零依赖](https://img.shields.io/badge/零依赖-纯前端-2E7D5B?style=for-the-badge)](#本地运行)
 [![许可证](https://img.shields.io/badge/许可证-MIT-B8861B?style=for-the-badge)](#许可)
 
-<table>
-<tr>
-<td width="33%" align="center"><img src="./public/showcase-1.png" alt="实拍纸张贴合" width="100%"/><br/><b>实拍纸张 · 透视贴合</b></td>
-<td width="33%" align="center"><img src="./public/showcase-2.jpg" alt="长文手写" width="100%"/><br/><b>长文手写 · 风格统一</b></td>
-<td width="33%" align="center"><img src="./public/hero-showcase.jpg" alt="工科公式" width="100%"/><br/><b>工科公式 · 原生渲染</b></td>
-</tr>
-</table>
+<img src="./public/hero-showcase.jpg" alt="Qwrite 效果预览" width="92%"/>
 
 </div>
 
