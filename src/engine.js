@@ -23,6 +23,9 @@ const NARROW_PUNCT = new Set('，。、；：！？,.!?;:');
 const QUOTE_PUNCT = new Set('“”‘’"\'');
 const HALF_CHARS = /^[0-9a-zA-Z\-_\/%+@#&*()\[\]]$/;
 
+// 辰宇落雁原生字库不含这些字，由同风格字体补入；渲染时减淡墨色、不加描边，避免比原笔迹粗重
+const SUP_CHARS = new Set('丌业丛东丝丢两严丧丬临为丽举乇义乌乐乔习乡书亏亚产亩亲亵亿仅仑仓仫们伛伞伟传伢伥伦伧伫伲佤佥侣侥侦侧侨侩侪侬俅俜俦俨俩俪俭倮债倾偬偻偾偿傈傥傧储傩傺僬僳儋兑兖兰关兴兹养兽冁冈册农冯冱净减凑凤凫凯击凼凿刍刘则刚删别刭刽刿剀剂剐剑剞剡剧劝办务劢动劲劳势勋匀匚匮华协单卖卟卢卣卤卧卫卺厅历厉压厌厕厢厣厮县发变叽吕吗吣启吲吴呐呒呓呕呖呗员呙呛呜咙咛咝咣咴哌哑哒哓哔哕哗哙哚哜哝哟哳唛唠唢唣唤唪唼啧啬啮啸喷喹喽喾嗍嗪嗳嗵嘤噜嚣嚯团园囵图圆圊圪圹场块坚坛坜坝坞坠坭坶坻垄垅垆垌垒垡垦垧垩垫垭垲垴垸埘埙埚埝埯堋堍堑塄塥塬墁墒墙墚壶处备够头夹夺夼奁奂奋奖妆妇妈妩妪姹娄娅娆娇娈娱娲娴婴婵婶婺嫒嫔嫜嫫嫱嬷孙孪宄实宠审宪宫宽宾对寻导尔尕尘尜尝尧尴层屉屦屺屿岁岂岖岗岘岙岚岛岜岣岽岿峁峄峤峥峦崂崃崞崦崭崮崾嵘嵛嵝嵫嵴巅巩巯币帅师帏帐帜带帧帮帱帻帼幂幞庀庆庋庐庑应庙庞废庳廑廛廪开弃弑张弪弯弹彀归录彻徂徕忄忆忧忭忾态怂怃怄怅怆怊总怼怿恝恳恶恸恹恺恻恼恽悃悒悫悬悭悯惩惫惬惮惯愤愦慊憝憷懑懔戆戋战戤戬户扃扌执扩扪扫扬抚抛抟抠抡抢护报拟拢拣拥拦拧择挚挛挝挞挠挡挢挣挤挥捞损捡换捣捭掎掭掳掷掸掺掼揎揿搀搁搂搋搌搛搠搿摅摆摇摈摊撄撷撸撺攒攮敌敛敫斋斓斩旄旰时旷昙显晓晔晕晖晗暂暧朊朐术杀杂权杨杩枘枞枣枥枧枨枪枫枭柃柠柽栀栅标栈栊栋栌栎栏树栲栳样栾桕桠桡桢档桤桥桦桨桩梦检棂椁椐椟椠椤椭楱榀榇榈榍榘榱槎槛槟槠樯樱橥橱橹橼檑檩欢欤歼殁殇殒殓殚殡殪毁毕毙毪毳毵毹氆氇氍氢氲氵氽汇汉汊汤汹沟沣沤沥沦沧沪沲泐泶泷泸泺泻泼泽泾洚洼浃浆浇浈浊测浍济浏浑浒浓浔浼涑涝涞涟涠涡涣涤润涧涨涩涫淠渌渍渎渐渔渖渗渫溃溅溆溷溻滏滗滟满滢滤滥滦滨滩滹漤漭漶潆潇潋潍潴澉澜濉濑濒瀵瀹灏灬灭灵灾灿炀炜炝炻炼炽烀烁烂烃烛烦烧烨烩烫烬热焕焖焘煳煺熘熳燹爝爱牍牦牮牵牺牾牿犊犋犏犟犭犴犷犸犹狁狃狈狍狞狨狮狯狰狱狲狴狺猃猎猕猡猬猱猸猹獍獬獭獯玑玛玮环现玺珑珲琏琐瑷璎瓒瓯甏甙电畅畈疃疖疗疟疠疡疬疮疯疰痄痈痉痖痦痨痪痫瘃瘅瘗瘘瘛瘪瘫瘭瘳瘵瘾瘿癍癔癞癣癫癯皑皱盏盐监盖盘盱眄眍眚眢眦睁睃睐睑瞀瞍瞒瞢瞩瞵矍矫矶矾矿码砑砖砘砚砜砟砩砬砹砻砼砾础硇硕硖硗硪硭硷碛碜碥碲碹磉磙礅礓礞礻祯祸禀秃秆积秽稂稃稆稣稳穑穷穸窀窆窍窑窜窝窦窬窭竖竞笃笔笕笤笮笸笺笼筇筘筚筛筝筢筹筻签简箢箦箧箨箩箫篑篓篚篥篮簖簟籁籴类粜粝粤粪糁糇糈紧絷縻纟纠纡红纣纤纥约级纨纩纪纫纬纭纯纰纱纲纳纵纶纷纸纹纺纽纾线绀绁绂练组绅细织终绉绊绋绌绍绎经绐绑绒结绔绕绗绘给绚绛络绝绞统绠绡绢绣绥绦继绨绩绪绫续绮绯绰绱绲绳维绵绶绷绸绺绻综绽绾绿缀缁缂缄缅缆缇缈缉缋缌缍缎缏缑缒缓缔缕编缗缘缙缚缛缜缝缟缠缡缢缣缤缥缦缧缨缩缪缫缬缭缮缯缰缱缲缳缴缵罂罗罘罚罢罱罴羁羝羟羼翘翥耔耠耢耥耧耩耪耱耵耸耻聋职聍联聩聪肀肃肜肟肠肤肷肼肾肿胀胁胂胙胧胨胩胪胫胬胶脉脍脎脏脐脑脒脓脔脞脶脸腙腚腭腻腼腽腾膑膪舁舄舡舣舭舯舰舱舴舸舻舾艟艨艰艳艴艹艺节芈芏芑芗芜芤苁苄苇苈苊苋苌苍苎苏苕苘苠苤茌茏茑茔茕茚茛茧茳荆荚荛荜荞荟荠荡荣荤荦荧荨荩荪荫荬荭荮药莜莰莲莳莴莶获莸莹莺莼菥菪菹萏萝萤营萦萧萨葙葜蒇蒈蒉蒌蒗蓝蓟蓠蓣蓥蓦蓰蔟蔷蔸蔹蔺蔼蕖蕲蕴蕺蕻藓蘖蘧虍虏虑虮虽虾虿蚀蚂蚍蚬蚴蛊蛏蛑蛘蛩蛰蛱蛲蛳蛴蜕蜗蜣蜮蝇蝈蝤蝥蝼蝽蝾螋螗螨螬蟊蟓蟛蟪蠼衄衤补衬衮袄袅袢袭袼裆裉裢裣裤裥裰褛褰褴见观规觅觇览觉觌觎觏觐觑觖觫觯誊謇讠计订讣认讥讦讧讨让讪讫训议讯记讲讳讴讵讶讷许讹论讼讽设访诀证诂诃评诅识诈诉诊诋诌词诎诏译诒诓诔试诖诗诘诙诚诛诜话诞诟诠诡询诣诤该详诧诩诫诬语诮误诰诱诲诳说诵诶请诸诹诺读诼诽课诿谀谁谂调谄谅谆谇谈谊谋谌谍谎谏谐谑谒谓谔谕谖谗谘谙谚谛谜谝谟谠谡谢谣谤谥谦谧谨谩谪谫谬谭谮谯谰谱谲谳谴谵谶贝贞负贡财责贤败账货质贩贪贫贬购贮贯贰贱贲贳贴贵贶贷贸费贺贻贼贽贾贿赀赁赂赃资赆赇赉赊赋赍赎赏赐赓赕赖赘赙赚赛赜赝赞赠赡赢赣赵趄趋趑趔趱趵趸趿跃跄跞跷跸跹跻跽踌踬踯踺蹑蹒蹯蹰蹿躏躐躔躜躞軎车轧轭轰轱轲轳轴轵轷轸轹轺轻轼轾轿辂辅辆辈辉辊辍辎辏辐辑输辕辖辘辩辫辶边辽达迁过迈运迕还这远连迟迮迳逊逦逻遗邓邛邝邬邮邳邹邺邻邾郄郏郐郑郓郛郦郧郫郯郴郸鄄鄣酏酝酡酤酰酱酲酴酽酾酿醑醭醵释鉴銮鋈錾鍪鏊鐾钆钇针钉钌钍钎钏钐钒钓钔钕钗钙钚钛钜钝钞钟钠钡钢钣钥钦钧钨钩钪钫钬钭钮钯钰钱钲钳钴钵钶钷钸钹钺钻钼钽钾钿铀铁铂铃铄铅铆铈铉铊铋铌铍铎铐铑铒铕铖铗铘铙铛铜铝铞铟铠铡铢铣铤铥铧铨铩铪铫铬铭铮铯铰铱铲铳铵银铷铸铹铺铼铽链铿销锁锂锃锄锅锆锇锈锉锊锋锌锍锎锏锐锑锒锓锔锕锖锗锘错锚锛锝锞锟锡锢锣锤锥锦锨锩锪锫锬锭键锯锰锱锲锴锵锶锷锸锹锺锻锾锿镀镁镂镄镅镆镇镉镊镌镍镎镏镐镑镒镓镔镖镗镘镙镛镜镝镞镟镡镢镣镤镥镦镧镨镩镪镫镬镭镯镰镱镲镳镶长门闩闪闫闭问闯闰闱闲闳间闵闶闷闸闹闺闻闼闽闾阀阁阂阃阄阅阆阈阉阊阋阌阍阎阏阐阑阒阔阕阖阗阙阚阝队阢阳阴阶阽际陆陇陉陔陕陧陨险隐隳难雏雠雳雾霁霭靓靥鞑鞒鞔鞯鞲鞴韦韧韩韪韫韬页顶顷顸项顺须顼顽顾顿颀颁颂颃预颅领颇颈颉颊颌颍颏颐频颓颔颖颗题颚颛颜额颞颟颠颡颢颤颥颦颧风飑飒飓飕飘飙飚飞飨餍饣饥饧饨饩饪饫饬饭饮饯饰饱饲饴饵饶饷饺饼饽饿馀馁馄馅馆馇馈馊馋馍馏馐馑馒馓馔馕马驭驮驯驰驱驳驴驵驶驷驸驹驻驼驾驿骀骂骅骊验骐骓骘骛骟骣骤骥骧骶骺髅髋髌鬏鬓魃魇魈魉鱼鱿鲁鲂鲅鲆鲇鲈鲋鲍鲎鲐鲑鲒鲔鲕鲚鲛鲜鲞鲟鲠鲡鲣鲤鲥鲦鲧鲨鲩鲫鲭鲮鲰鲱鲲鲳鲴鲵鲶鲷鲸鲺鲻鲼鲽鳃鳄鳅鳆鳇鳊鳋鳌鳍鳎鳏鳐鳓鳔鳕鳖鳗鳘鳙鳜鳝鳞鳟鳢鸟鸠鸡鸢鸣鸥鸦鸨鸩鸪鸬鸭鸯鸱鸲鸳鸵鸶鸷鸸鸹鸺鸽鸾鸿鹁鹂鹃鹄鹅鹆鹇鹈鹉鹊鹋鹌鹎鹏鹑鹕鹗鹘鹚鹛鹜鹞鹣鹤鹦鹧鹨鹩鹪鹫鹬鹭鹱鹳鹾麇麸黉黢黩黪黼黾鼍鼗鼷鼹鼽齄齐齑齿龀龃龅龆龇龈龉龊龋龌龙龚龛龟');
+
 const COMMON_SLIP_CHARS = '的是一在了不有和人这中大为上个国我以要他时来用们生到作地于出就分对成会可主发年动同工也能下过子说产种面而方后多定行学法所民得经十三之进着等部度家电力里如水化高自二理起小物现实加量都两体制机当使点从业本去把性好应开它合还因由其些然前外天政四日那社义事平形相全表间样与关各重新线内数正心反你明看原又么利比或但质气第向道命此变条只没结解问意建月公无系军很情者最立代想已通并提直题党程展五果料象员革位入常文总次品式活设及管特件长求老头基资边流路级少图山统接知较将组见计别她手角期根论运农指几九区强放决西被干做必战先回则任取据处队南给色光门即保治北造百规热领七海口东导器压志世金增争济阶油思术极交受联什认六共权收证改清己美再采转更单风切打白教速花带安场身车例真务具万每目至达走积示议声报斗完类八离华名确才科张信马节话米整空元况今集温传土许步群广石记需段研界拉林律叫且究观越织装影算低持音众书布复容儿须际商非验连断深难近矿千周委素技备半办青省列习响约支般史感劳便团往酸历市克何除消构府称太准精值号率族维划选标写存候毛亲快效斯院查江型眼王按格养易置派层片始却专状育厂京识适属圆包火住调满县局照参红细引听该铁价严';
 
 // Shared scratch canvases for math measuring, flat mask & per-char organic stroke warping (zero GC churn!)
@@ -610,6 +613,7 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
     //   so numbers like "1936" / "90" / "RC" look authentically handwritten instead of stiff CJK fallback glyphs!
     const mathPool = getMathHandFonts();
     let activeFamily = mixPool.length > 1 ? mixPool[Math.floor(rng.random() * mixPool.length)] : mixPool[0];
+    const isSupplied = (activeFamily === 'ChenYuluoyanThin' || activeFamily === 'ChenYuluoyan') && ch.length === 1 && SUP_CHARS.has(ch);
     let opticalScale = fontScaleMap[activeFamily] || 1.0;
     if (HALF_CHARS.test(ch) && mathPool.length > 0 && !mathPool.includes(activeFamily)) {
       activeFamily = mathPool[Math.floor(rng.random() * mathPool.length)];
@@ -630,7 +634,8 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
 
     // Exact natural human variation matching the photorealistic Python reference
     const sizeVar = Math.max(0.88, Math.min(1.12, rng.gauss(1.0, 0.042 * jitter * rush)));
-    const fsize = charSize * opticalScale * sizeVar * (vp ? vp.s : 1);
+    let fsize = charSize * opticalScale * sizeVar * (vp ? vp.s : 1);
+    if (isSupplied) fsize *= 0.87; // 补入字字面饱满，按原笔迹视觉尺寸收敛
     const sx = Math.max(0.90, Math.min(1.11, rng.gauss(1.0, 0.048 * jitter * rush))) * (vp ? vp.sx : 1);
     const sy = Math.max(0.91, Math.min(1.10, rng.gauss(1.0, 0.045 * jitter * rush))) * (vp ? vp.sy : 1);
     const angleDeg = Math.max(-5.8, Math.min(6.0, rng.gauss(0.5 + lineProgress * 0.4, 2.1 * jitter * rush) + (vp ? vp.rot : 0)));
@@ -638,6 +643,7 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
 
     // Natural 0.5mm gel-pen ink density (subtle paper grain shows through; never pitch-black toner)
     let alpha = Math.max(0.72, Math.min(0.96, rng.gauss(inkDensity, 0.045) * inkBias));
+    if (isSupplied) alpha *= 0.97; // 补入字笔画偏厚，降墨贴近原笔迹的轻细感
     if (dryInkProb > 0 && rng.random() < dryInkProb * 0.16) {
       alpha *= rng.uniform(0.72, 0.86);
     }
@@ -724,9 +730,18 @@ function renderFlatPageMask(pageLines, pageNum, opts, diagrams = {}, personalGly
       ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
       ctx.fillText(ch, -fsize * 0.45, fsize * 0.35);
       // Ultra-light 0.5mm gel-pen crisp edge support for thin xingkai fonts (e.g. ChenYuluoyan)
-      ctx.lineWidth = Math.max(0.55, fsize * 0.009);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.32).toFixed(3)})`;
-      ctx.strokeText(ch, -fsize * 0.45, fsize * 0.35);
+      if (isSupplied) {
+        // 补入字笔画偏厚：沿边缘擦除一圈，把笔画减细到接近原笔迹
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineWidth = fsize * 0.013;
+        ctx.strokeStyle = 'rgba(0,0,0,1)';
+        ctx.strokeText(ch, -fsize * 0.45, fsize * 0.35);
+        ctx.globalCompositeOperation = 'source-over';
+      } else {
+        ctx.lineWidth = Math.max(0.55, fsize * 0.009);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.32).toFixed(3)})`;
+        ctx.strokeText(ch, -fsize * 0.45, fsize * 0.35);
+      }
       ctx.restore();
     }
 
