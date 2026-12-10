@@ -23,20 +23,20 @@ import {
 const DRAFT_STORAGE_KEY = 'realink_draft_v1';
 
 const STYLE_PRESETS = {
-  daily: { organicWarp: 0.0, jitter: 1.0, mistakeRate: 1.4, inkDensity: 86, blur: 0.24, dryInk: 10, inkRgb: [48, 50, 56] },
-  neat:  { organicWarp: 0.0, jitter: 0.5, mistakeRate: 0.0, inkDensity: 90, blur: 0.18, dryInk: 4,  inkRgb: [38, 52, 82] },
-  rush:  { organicWarp: 0.6, jitter: 1.5, mistakeRate: 2.6, inkDensity: 82, blur: 0.30, dryInk: 18, inkRgb: [58, 58, 62] },
-  scan:  { organicWarp: 0.0, jitter: 0.7, mistakeRate: 0.4, inkDensity: 95, blur: 0.10, dryInk: 3,  inkRgb: [32, 34, 38] },
+  daily: { organicWarp: 0.0, jitter: 1.0, mistakeRate: 0, inkDensity: 86, blur: 0.24, dryInk: 10, inkRgb: [48, 50, 56] },
+  neat:  { organicWarp: 0.0, jitter: 0.5, mistakeRate: 0, inkDensity: 90, blur: 0.18, dryInk: 4,  inkRgb: [38, 52, 82] },
+  rush:  { organicWarp: 0.6, jitter: 1.5, mistakeRate: 0, inkDensity: 82, blur: 0.30, dryInk: 18, inkRgb: [58, 58, 62] },
+  scan:  { organicWarp: 0.0, jitter: 0.7, mistakeRate: 0, inkDensity: 95, blur: 0.10, dryInk: 3,  inkRgb: [32, 34, 38] },
 };
 
 // Built-in open-source handwriting fonts (lazy-loaded on click for instant page open!)
 const BUILTIN_FONTS = [
-  // 隐藏的兜底字体：辰宇落雁缺字时用，同为极细硬笔风格（不显示在字体列表）
-  { id: 'LXGWWenKaiLiteLight', cat: 'cn', name: '文楷细体(兜底)', tag: '', file: './public/fonts/LXGWWenKaiLite-Light.woff2', sample: '', loaded: false, hidden: true, mb: 1.8, rec: true, small: true },
-  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '优先推荐 · 纤细连笔 · 中性笔感', rec: true, file: './public/fonts/ChenYuluoyan-Thin.woff2?v=2', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false , mb: 1.8},
+  // 隐藏的统一细体数据源（不显示在列表；三个细体条目共用此文件保证风格一致）
+  { id: 'LXGWWenKaiLiteLight', cat: 'cn', name: '统一细体源', tag: '', file: './public/fonts/LXGWWenKaiLite-Light.woff2?v=3', sample: '', loaded: false, hidden: true, mb: 1.8, rec: true, small: true },
+  { id: 'ChenYuluoyanThin', cat: 'cn', name: '辰宇落雁 细 (硬笔行楷)', tag: '优先推荐 · 纤细连笔 · 中性笔感', rec: true, file: './public/fonts/LXGWWenKaiLite-Light.woff2?v=3', sample: '笔画细而连贯，像随手写下的工整小字', loaded: false , mb: 1.8},
   { id: 'LongCang', cat: 'cn', name: '龙藏体 (Long Cang)', tag: '自然硬笔 · 简体全覆盖', file: './public/fonts/LongCang-Regular.woff2', sample: '走好我们这一代人的长征路 2026', loaded: false , mb: 2.8},
   { id: 'JasonHandwriting1', cat: 'cn', name: '清松手写 1 号 (自然中性笔)', tag: '优先推荐 · 大学生日常 · 强推', rec: true, file: './public/fonts/JasonHandwriting1-Regular.woff2', sample: '概率论与数理统计作业，字迹极其自然', loaded: false , mb: 7.0},
-  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '优先推荐 · 清秀连笔 · 龙藏兜底', rec: true, small: true, file: './public/fonts/ChenYuluoyan-Thin.woff2?v=2', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false , mb: 1.8},
+  { id: 'ChenYuluoyan', cat: 'calli', name: '辰宇落雁体 2.0 (硬笔行楷)', tag: '优先推荐 · 清秀连笔 · 龙藏兜底', rec: true, small: true, file: './public/fonts/LXGWWenKaiLite-Light.woff2?v=3', sample: '从唯物辩证法的视角来看，事物的发展从来不是直线', loaded: false , mb: 1.8},
   { id: 'JasonHandwriting2', cat: 'cn', name: '清松手写 2 号 (工整笔记)', tag: '学霸工整 · 强推', file: './public/fonts/JasonHandwriting2-Regular.woff2', sample: '清风徐来，水波不兴，日常作业笔记', loaded: false , mb: 5.9},
   { id: 'JasonHandwriting3', cat: 'cn', name: '清松手写 3 号 (随性快写)', tag: '日常圆珠笔 · 推荐', file: './public/fonts/JasonHandwriting3-Regular.woff2', sample: '自动控制原理与电路分析实验报告', loaded: false , mb: 4.3},
   { id: 'JasonHandwriting4', cat: 'cn', name: '清松手写 4 号 (秀气圆润)', tag: '清秀手写 · 推荐', file: './public/fonts/JasonHandwriting4-Regular.woff2', sample: '少年易老学难成，一寸光阴不可轻', loaded: false , mb: 8.0},
@@ -206,7 +206,7 @@ const DEFAULT_OPTS = {
   indent: true,
   organicWarp: 0.0,
   jitter: 1.0,
-  mistakeRate: 1.4,
+  mistakeRate: 0,
   inkDensity: 86,
   blur: 0.24,
   dryInk: 10,
@@ -417,11 +417,6 @@ async function ensureFontLoaded(fontEntry, loadOpts = {}) {
 async function selectFont(fontId) {
   const entry = state.fonts.find((f) => f.id === fontId);
   if (!entry) return;
-  // 辰宇落雁缺字多，先静默备好兜底字体，保证缺字也能同一笔迹风格
-  if (fontId === 'ChenYuluoyanThin' || fontId === 'ChenYuluoyan') {
-    const fb = state.fonts.find((f) => f.id === 'LXGWWenKaiLiteLight');
-    if (fb && !fb.loaded) ensureFontLoaded(fb, { silent: true });
-  }
   const ok = await ensureFontLoaded(entry);
   if (!ok) {
     // 不用 alert 阻塞页面，改成短暂提示
@@ -1626,8 +1621,6 @@ async function init() {
 
   // 先静默备好缺字兜底字体，再加载当前应使用的字体，避免刷新时字体闪烁切换
   const defaultFontId = 'ChenYuluoyanThin';
-  const fallbackFont = state.fonts.find((f) => f.id === 'LXGWWenKaiLiteLight');
-  if (fallbackFont) await ensureFontLoaded(fallbackFont, { silent: true });
   const wantedId = (draft && draft.activeFontId) || defaultFontId;
   const wantedFont = state.fonts.find((f) => f.id === wantedId) || state.fonts.find((f) => f.id === defaultFontId);
   if (wantedFont) {
@@ -1650,7 +1643,7 @@ async function init() {
   if (draft && draft.opts && typeof draft.opts === 'object') {
     const allowedKeys = [
       'fontSize', 'numRows', 'baselineShift', 'arch', 'hasTitle', 'indent',
-      'organicWarp', 'jitter', 'mistakeRate', 'inkDensity', 'blur', 'dryInk',
+      'organicWarp', 'jitter', 'inkDensity', 'blur', 'dryInk',
       'pageVariation', 'showPageNum',
     ];
     for (const k of allowedKeys) {
