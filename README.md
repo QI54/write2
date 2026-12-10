@@ -10,7 +10,13 @@
 [![零依赖](https://img.shields.io/badge/零依赖-纯前端-2E7D5B?style=for-the-badge)](#本地运行)
 [![许可证](https://img.shields.io/badge/许可证-MIT-B8861B?style=for-the-badge)](#许可)
 
-<img src="./public/hero-showcase.jpg" alt="Qwrite 效果预览" width="92%"/>
+<table>
+<tr>
+<td width="33%" align="center"><img src="./public/showcase-1.png" alt="笔记本手写" width="100%"/><br/><sub><b>横线本 · 全景贴合</b></sub></td>
+<td width="33%" align="center"><img src="./public/showcase-2.jpg" alt="白纸手写" width="100%"/><br/><sub><b>白纸 · 细笔迹</b></sub></td>
+<td width="33%" align="center"><img src="./public/showcase-3.png" alt="行楷长文" width="100%"/><br/><sub><b>行楷 · 长文成篇</b></sub></td>
+</tr>
+</table>
 
 </div>
 
